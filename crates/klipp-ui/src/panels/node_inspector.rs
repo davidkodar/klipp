@@ -1678,7 +1678,7 @@ impl NodeInspectorPanel {
             }
             // A colour range the way a shape is a place: one step to a
             // grade that reaches only what is keyed.
-            let correction = graph.nodes.iter().find(|n| n.kind == NodeKind::Corrector && graph.input_of(n.id, 0).is_some());
+            let correction = qualifier_target(graph, *selected_node).and_then(|id| graph.nodes.iter().find(|n| n.id == id));
             if let Some(correction) = correction {
                 ui.horizontal(|ui| {
                     ui.add_space(12.0);
@@ -5175,6 +5175,18 @@ fn gesture_of(ui: &mut egui::Ui, started: bool, ended: bool) -> (bool, Option<fn
 /// on the canvas when it is a Corrector, else the grade's first (its first
 /// enabled one when `enabled_only`). The tabs edited the first whichever
 /// was selected, under the selected node's name.
+/// The Corrector "+ Qualifier" limits: the one selected, as the tab's
+/// rows edit it, else the first; either only when something feeds it. It
+/// took the first whatever was selected, so a qualifier added for a
+/// second node gated the primary grade, which then reached only the key.
+pub(crate) fn qualifier_target(graph: &NodeGraph, selected: Option<NodeId>) -> Option<NodeId> {
+    let fed = |n: &&klipp_nodes::Node| n.kind == NodeKind::Corrector && graph.input_of(n.id, 0).is_some();
+    selected
+        .and_then(|id| graph.nodes.iter().find(|n| n.id == id).filter(fed))
+        .or_else(|| graph.nodes.iter().find(fed))
+        .map(|n| n.id)
+}
+
 pub(crate) fn tab_corrector(graph: &NodeGraph, selected: Option<NodeId>, enabled_only: bool) -> Option<usize> {
     selected
         .and_then(|id| graph.nodes.iter().position(|n| n.id == id && n.kind == NodeKind::Corrector))
@@ -6601,5 +6613,25 @@ mod warper_drag_tests {
         let hue = last("warper_hue_11").unwrap();
         assert!((hue - 20.0 / radius * 180.0).abs() < 2.0, "the sideways part turned it: {hue}");
         assert!(sent.iter().all(|c| !matches!(c, AppCommand::SetNodeParam { param, .. } if param.starts_with("warper_") && !param.ends_with("_11"))), "only the sector pressed");
+    }
+}
+
+#[cfg(test)]
+mod qualifier_target_tests {
+    use super::*;
+
+    /// Two Correctors in a row: "+ Qualifier" limits the one selected, the
+    /// first with none selected or another kind of node selected.
+    #[test]
+    fn the_qualifier_limits_the_selected_corrector() {
+        let mut graph = NodeGraph::default();
+        graph.insert_corrector(NodeId::new_v4());
+        let fed: Vec<NodeId> = graph.nodes.iter().filter(|n| n.kind == NodeKind::Corrector && graph.input_of(n.id, 0).is_some()).map(|n| n.id).collect();
+        assert!(fed.len() >= 2, "Correctors in a row: {fed:?}");
+        let (first, last) = (fed[0], *fed.last().unwrap());
+        assert_eq!(qualifier_target(&graph, Some(last)), Some(last), "the selected one, not the first");
+        assert_eq!(qualifier_target(&graph, Some(first)), Some(first));
+        assert_eq!(qualifier_target(&graph, None), Some(first));
+        assert_eq!(qualifier_target(&graph, Some(graph.output_node_id)), Some(first), "the Output selected");
     }
 }
