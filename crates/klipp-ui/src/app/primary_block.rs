@@ -4,9 +4,11 @@
 //! step that undoes and redoes to the exact document.
 //!
 //! In Insert, the block's clips leave gap clips where they were and go
-//! in one after another at the slot the drag showed, what is there split
-//! and what follows rippled on. In Overwrite, each leaves a gap clip and
-//! overwrites what is at its start moved by the offset. Gap clips left
+//! in one after another at the slot the drag showed. Where that slot is
+//! empty, gap clips or past the track's end, they fill it and nothing
+//! moves; where it holds a clip, that is split and what follows rippled
+//! on. In Overwrite, each leaves a gap clip and overwrites what is at its
+//! start moved by the offset. Gap clips left
 //! after the track's last clip are taken off, so the timeline doesn't
 //! grow an empty tail.
 
@@ -46,6 +48,16 @@ pub(crate) fn move_block(state: &mut AppState, block: &[(ClipId, Timecode)], oth
         for (clip, (_, at)) in clips.into_iter().zip(&block) {
             let _ = state.commit_magnetic(|seq| MagneticEditor::overwrite_primary(seq, clip, zero(*at + delta)).command);
         }
+    } else if fits_in_empty(&state.sequence().tracks[p], zero(block[0].1 + delta), clips.iter().map(|c| c.duration()).fold(RationalTime { value: 0, rate: delta.rate }, |a, b| a + b)) {
+        // Into empty space it fits in: laid there, nothing pushed. A
+        // selection moved a second into the gap after it pushed the rest
+        // of the timeline on by its own length.
+        let mut at = zero(block[0].1 + delta);
+        for clip in clips {
+            let len = clip.duration();
+            let _ = state.commit_magnetic(|seq| MagneticEditor::overwrite_primary(seq, clip, at).command);
+            at += len;
+        }
     } else {
         let mut at = zero(block[0].1 + delta);
         for clip in clips {
@@ -74,6 +86,13 @@ pub(crate) fn move_block(state: &mut AppState, block: &[(ClipId, Timecode)], oth
     }
     state.dirty = true;
     Ok(())
+}
+
+/// Whether `track` holds nothing but gap clips from `at` for `len`: the
+/// block's clips already lifted, so their own places count as empty.
+fn fits_in_empty(track: &klipp_timeline::Track, at: Timecode, len: RationalTime) -> bool {
+    let end = at + len;
+    track.clips.iter().filter(|c| c.timeline_in < end && c.timeline_out > at).all(|c| c.kind.is_gap())
 }
 
 #[cfg(test)]
@@ -152,5 +171,26 @@ mod tests {
             redo(&mut state);
             assert!(serde_json::to_value(&state.document.sequences).unwrap() == moved, "overwrite {overwrite}: one redo, the moved document");
         }
+    }
+
+    /// B (29-32) moved a second later with the V2 clip, into the gap
+    /// before C: it fills the gap and C stays at 34. Dragged onto C it
+    /// goes in there, C split and its rest pushed on, as an insert does. Each undoes to
+    /// the exact document.
+    #[test]
+    fn a_block_moved_into_empty_space_fills_it_and_pushes_nothing() {
+        let (mut state, ids, fid) = state();
+        let original = serde_json::to_value(&state.document.sequences).unwrap();
+        move_block(&mut state, &[(ids[4], t(29.0))], &[(fid, t(11.0), None)], t(1.0), false).unwrap();
+        let real: Vec<(f64, f64)> = spans(&state).into_iter().filter(|s| !s.0).map(|s| (s.1, s.2)).collect();
+        assert_eq!(real, [(0.0, 4.0), (14.0, 18.0), (18.0, 22.0), (26.0, 29.0), (30.0, 33.0), (34.0, 37.0)], "B in the gap, C where it was");
+        assert!(state.sequence().primary_holes().is_none(), "gapless");
+        assert_eq!(state.sequence().all_clips().find(|c| c.id == fid).unwrap().timeline_in, t(11.0), "the V2 clip by the offset");
+        undo(&mut state);
+        assert!(serde_json::to_value(&state.document.sequences).unwrap() == original, "one undo, the exact document");
+
+        move_block(&mut state, &[(ids[4], t(29.0))], &[], t(6.0), false).unwrap();
+        let real: Vec<(f64, f64)> = spans(&state).into_iter().filter(|s| !s.0).map(|s| (s.1, s.2)).collect();
+        assert_eq!(real, [(0.0, 4.0), (14.0, 18.0), (18.0, 22.0), (26.0, 29.0), (34.0, 35.0), (35.0, 38.0), (38.0, 40.0)], "onto C: C split at the drop, B in, C's rest pushed on");
     }
 }
