@@ -161,7 +161,8 @@ impl KlippApp {
         if self.state.before_after_active && !original_bytes.is_empty()
             && original_bytes.len() == rgba_bytes.len()
         {
-            let split_x = (self.state.split_position * w as f32) as usize;
+            let split = if self.state.before_after_whole { 1.0 } else { self.state.split_position };
+            let split_x = (split * w as f32) as usize;
             for y in 0..h {
                 let row_start = y * w * 4;
                 let copy_end = (split_x * 4).min(w * 4);

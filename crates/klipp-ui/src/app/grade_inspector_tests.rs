@@ -2122,6 +2122,27 @@ fn a_node_put_on_a_wire_is_given_room() {
     assert!(has_wire(&g, ids[1], new, 0) && has_wire(&g, new, ids[2], 0), "on the wire");
 }
 
+/// Add Serial Node (Resolve's Alt+S): a Corrector after the selected
+/// node, on the wire its picture leaves by, one undo step; the Output,
+/// whose picture goes nowhere, gets none.
+#[test]
+fn add_serial_node_puts_a_corrector_after_the_selected_node() {
+    let (mut state, clip_id, ids, _, _) = wired();
+    state.selected_clip = Some(clip_id);
+    let before = wire_level(&state, clip_id);
+    let cmd = super::shortcuts::serial_node_after(&state, clip_id, ids[1]).expect("a wire out");
+    assert!(matches!(cmd, AppCommand::InsertNodeOnWire { from, to, .. } if from == ids[1] && to == ids[2]), "{cmd:?}");
+    let steps = state.active_history().undo_count();
+    assert_eq!(state.node_edit(&cmd), Some(true), "{:?}", state.toast.message_for_test());
+    assert_eq!(state.active_history().undo_count(), steps + 1);
+    let g = wire_level(&state, clip_id);
+    let new = g.nodes.iter().find(|n| !before.nodes.iter().any(|o| o.id == n.id)).expect("the new node");
+    assert_eq!(new.kind, NodeKind::Corrector);
+    assert!(has_wire(&g, ids[1], new.id, 0) && has_wire(&g, new.id, ids[2], 0), "after the selected node");
+    let output = g.output_node_id;
+    assert!(super::shortcuts::serial_node_after(&state, clip_id, output).is_none(), "nothing after the Output");
+}
+
 /// A wire dragged from an output into empty canvas opens the add menu
 /// there, and the node picked comes fed by it, one step (#1744).
 #[test]

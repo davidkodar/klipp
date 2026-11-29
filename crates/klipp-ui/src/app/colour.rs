@@ -1885,7 +1885,16 @@ impl KlippApp {
                 self.set_inspector_visible(now);
                 true
             }
+            AppCommand::BypassGrades => {
+                let (toggle, whole) = self.state.bypass_grades_step();
+                if toggle {
+                    self.handle_color_grade(&AppCommand::ToggleBeforeAfter, needs_refresh);
+                }
+                self.state.before_after_whole = whole;
+                true
+            }
             AppCommand::ToggleBeforeAfter => {
+                self.state.before_after_whole = false;
                 self.state.before_after_active = !self.state.before_after_active;
                 if self.state.before_after_active {
                     // Mutually exclusive with other compare modes

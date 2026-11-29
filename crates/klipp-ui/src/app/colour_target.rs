@@ -131,6 +131,17 @@ impl AppState {
         }
     }
 
+    /// What Bypass Grades does from here: whether Before/After is
+    /// toggled, and whether it then covers the whole frame. Off: on,
+    /// whole. A split Before/After: whole, left on. Whole already: off.
+    pub(crate) fn bypass_grades_step(&self) -> (bool, bool) {
+        match (self.before_after_active, self.before_after_whole) {
+            (true, true) => (true, false),
+            (true, false) => (false, true),
+            (false, _) => (true, true),
+        }
+    }
+
     /// A clip picked on the Colour page is the one graded (#2952), so no
     /// earlier selection is waiting elsewhere: also when it was the
     /// selected clip already, as the one the page had chosen (#3426).

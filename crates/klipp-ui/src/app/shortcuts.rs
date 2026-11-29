@@ -74,6 +74,11 @@ impl KlippApp {
         {
             cmds.push(AppCommand::ToggleBeforeAfter);
         }
+        if toggles_before_after(ctx.egui_wants_keyboard_input(), self.state.editing_timecode || self.state.viewer_text_edit)
+            && ctx.input(|i| self.key_bindings.is_action_pressed("bypass_grades", i))
+        {
+            cmds.push(AppCommand::BypassGrades);
+        }
         self.shortcuts_ctrl_global(ctx, ctx.egui_wants_keyboard_input(), &mut cmds);
         match scope {
             KeyScope::CtrlOnly | KeyScope::Nothing | KeyScope::AppOnly | KeyScope::Guest => return cmds,
@@ -1372,6 +1377,11 @@ pub(super) fn grade_node_keys(
             state.selected_node_ids.insert(level[next]);
         }
     }
+    if kb.is_action_pressed("add_serial_node", i) {
+        if let Some(cmd) = state.selected_node_id.and_then(|node| serial_node_after(state, clip_id, node)) {
+            cmds.push(cmd);
+        }
+    }
     if let Some(node_id) = state.selected_node_id {
         if kb.is_action_pressed("toggle_node_bypass", i) {
             cmds.push(AppCommand::ToggleNodeEnabled { clip_id, node_id });
@@ -1395,6 +1405,18 @@ pub(super) fn grade_node_keys(
             cmds.push(AppCommand::PrinterLight { channel, points });
         }
     }
+}
+
+/// A Corrector put after `node` in the picture's chain, on the wire its
+/// picture leaves by, halfway along: Resolve's Add Serial Node. `None` for
+/// a node whose picture goes nowhere (the Output).
+pub(super) fn serial_node_after(state: &crate::state::AppState, clip_id: ClipId, node: klipp_nodes::NodeId) -> Option<AppCommand> {
+    let clip = state.sequence().all_clips().find(|c| c.id == clip_id)?;
+    let graph = grade_level(clip.grade(), &state.graph_descent_path)?;
+    let wire = graph.edges.iter().find(|e| e.from_node == node && e.from_port == 0)?;
+    let at = |id| graph.node_positions.get(&id).map_or((0.0, 0.0), |p| (p.x, p.y));
+    let ((ax, ay), (bx, by)) = (at(wire.from_node), at(wire.to_node));
+    Some(AppCommand::InsertNodeOnWire { clip_id, kind: "Corrector".into(), position: ((ax + bx) / 2.0, (ay + by) / 2.0), from: wire.from_node, from_port: 0, to: wire.to_node, to_port: wire.to_port })
 }
 
 /// The graph at `path` in a grade: each step a compound's own graph.

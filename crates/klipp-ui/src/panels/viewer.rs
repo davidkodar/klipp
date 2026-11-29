@@ -2428,7 +2428,7 @@ impl ViewerPanel {
         }
 
         // ── Before/After or Grade Still split divider ──
-        let show_split_divider = state.before_after_active
+        let show_split_divider = (state.before_after_active && !state.before_after_whole)
             || frame.grade_still_active
             || frame.wipe_frame.is_some()
             || state.stabilization_compare_active

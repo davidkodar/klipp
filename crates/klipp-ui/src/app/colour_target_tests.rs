@@ -286,3 +286,17 @@ fn the_header_names_which_piece_of_a_file_is_graded() {
     assert!(b.ends_with("\u{b7} 0:07\u{2013}0:10"), "{b}");
     assert_ne!(a, b);
 }
+
+/// Resolve's Shift+D: the grades bypassed over the whole frame, and back;
+/// from a split Before/After it covers the whole frame, which a second
+/// press ends.
+#[test]
+fn bypass_grades_turns_the_whole_frame_ungraded_and_back() {
+    let Cut { mut state, .. } = cut();
+    assert_eq!(state.bypass_grades_step(), (true, true), "off: Before/After on, whole");
+    state.before_after_active = true;
+    assert_eq!(state.bypass_grades_step(), (false, true), "a split: made whole, left on");
+    state.before_after_whole = true;
+    assert_eq!(state.bypass_grades_step(), (true, false), "whole: off");
+}
+

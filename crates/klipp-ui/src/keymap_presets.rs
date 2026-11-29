@@ -394,7 +394,9 @@ pub(crate) const RESOLVE: &[(&str, &[&str])] = &[
     ("add_clip_marker", &["M"]), // Add Marker (with clips selected)
     ("add_default_transition", &["Ctrl+T"]), // Timeline > Add Transition
     ("add_marker", &["M"]), // Add Marker
+    ("add_serial_node", &["Alt+S"]), // Color > Nodes > Add Serial
     ("blade_tool", &["B"]), // Blade Edit Mode (Razor)
+    ("bypass_grades", &["Shift+D"]), // Bypass Color Grades and Fusion Effects
     ("clear_in_out", &["Alt+X"]), // Clear In and Out
     ("clear_in_point", &["Alt+I"]), // Clear In
     ("clear_out_point", &["Alt+O"]), // Clear Out
@@ -486,7 +488,7 @@ pub(crate) const RESOLVE: &[(&str, &[&str])] = &[
     ("step_forward", &["ArrowRight"]), // Step One Frame Forward
     ("toggle_audio_mixer", &[]), // Show/hide Mixer panel (Interface Toolbar)
     ("toggle_audio_skim", &["Shift+S"]), // Timeline > Audio Scrubbing
-    ("toggle_before_after", &["Shift+D"]), // Bypass Color Grades and Fusion Effects
+    ("toggle_before_after", &[]), // Split Screen (Shift+D bypasses instead)
     ("toggle_browser_panel", &[]), // Show/hide Media Pool panel (Interface Toolbar)
     ("toggle_fullscreen", &["Ctrl+F"]), // Workspace > Viewer Mode > Cinema Viewer
     ("toggle_inspector_panel", &[]), // Show/hide Inspector panel (Interface Toolbar)
@@ -548,7 +550,6 @@ pub(crate) const RESOLVE_TAKEN: &[&str] = &[
     "Alt+P", // Set Poster Frame / Clear Poster Frame (Media Pool)
     "Alt+Q", // Source Timeline view on/off
     "Alt+R", // Playback > Render Cache: cycle Off/Smart/User
-    "Alt+S", // Color > Nodes > Add Serial
     "Alt+Space", // Play Around In
     "Alt+T", // Timeline > Add Video Only Transition
     "Alt+U", // Toggle selection V+A / V / A
