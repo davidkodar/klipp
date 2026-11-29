@@ -2580,6 +2580,9 @@ pub struct AppState {
     /// instead (#2952): named in the page's header with "Go to it", which
     /// moves the playhead there; the page never moves it by itself.
     pub colour_elsewhere: Option<ClipId>,
+    /// The clip last clicked on the Colour page: Paste Attributes goes to
+    /// it while the header offers it with "Go to it".
+    pub colour_picked: Option<ClipId>,
     /// The graph the timeline grade's or a group stage's stand-in was put
     /// on with while that root has no grade yet: what the inspector drew,
     /// and what the root's first path edit begins from, so its node ids
@@ -5245,6 +5248,7 @@ impl Default for AppState {
             curve_editor_mask_track: None,
             pending_corrector: None,
             colour_elsewhere: None,
+            colour_picked: None,
             root_grade_start: None,
             selected_node_addr: None,
             split_compare_node: None,
