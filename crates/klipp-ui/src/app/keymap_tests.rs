@@ -451,3 +451,15 @@ fn no_key_reaches_past_the_rate_question() {
     assert!(state.dialog_open());
     assert_eq!(key_scope(&state, false), KeyScope::Nothing);
 }
+
+/// While Paste Attributes is up, no key reaches the timeline behind it:
+/// its Escape used to deselect the clip and leave the dialog offering a
+/// paste onto 0 clips.
+#[test]
+fn no_key_reaches_past_paste_attributes() {
+    use super::shortcuts::{key_scope, KeyScope};
+    let mut state = crate::state::AppState { project_path: Some(crate::project_paths::UNTITLED.into()), ..Default::default() };
+    state.show_paste_attributes_dialog = true;
+    assert!(state.dialog_open());
+    assert_eq!(key_scope(&state, false), KeyScope::Nothing);
+}
