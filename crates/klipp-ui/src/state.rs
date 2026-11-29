@@ -2545,6 +2545,9 @@ pub struct AppState {
 
     // Before/After split view
     pub before_after_active: bool,
+    /// Before/After over the whole frame, no split: the grades bypassed
+    /// (`BypassGrades`).
+    pub before_after_whole: bool,
     pub split_position: f32, // 0.0-1.0, default 0.5
 
     // Stabilization compare split view (raw vs stabilized).
@@ -5242,6 +5245,7 @@ impl Default for AppState {
             view_channel: klipp_core::ViewChannel::Picture,
             viewed_node_name: None,
             before_after_active: false,
+            before_after_whole: false,
             stabilization_compare_active: false,
             resumable_path_drag: None,
             curve_editor_track: None,

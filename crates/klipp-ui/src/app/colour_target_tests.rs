@@ -287,6 +287,19 @@ fn the_header_names_which_piece_of_a_file_is_graded() {
     assert_ne!(a, b);
 }
 
+/// Resolve's Shift+D: the grades bypassed over the whole frame, and back;
+/// from a split Before/After it covers the whole frame, which a second
+/// press ends.
+#[test]
+fn bypass_grades_turns_the_whole_frame_ungraded_and_back() {
+    let Cut { mut state, .. } = cut();
+    assert_eq!(state.bypass_grades_step(), (true, true), "off: Before/After on, whole");
+    state.before_after_active = true;
+    assert_eq!(state.bypass_grades_step(), (false, true), "a split: made whole, left on");
+    state.before_after_whole = true;
+    assert_eq!(state.bypass_grades_step(), (true, false), "whole: off");
+}
+
 /// Copy from the clip graded, click another away from the playhead,
 /// paste: it goes to the clicked one, the page still grading the clip at
 /// the playhead. It went back onto the clip copied from. Without a click

@@ -2882,6 +2882,9 @@ pub enum AppCommand {
     ToggleColorPanel,
     ShowEffectsBrowser,
     ToggleBeforeAfter,
+    /// The picture without its grades on the whole frame, or back: Before/
+    /// After with nothing graded beside it (Resolve's Shift+D).
+    BypassGrades,
     /// Collapse the left browser to its rail, or bring it back.
     ToggleBrowserPanel,
     /// Collapse the right inspector to its rail, or bring it back.

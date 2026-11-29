@@ -205,6 +205,7 @@ pub const CTRL_ACTIONS: &[&str] = &[
 pub const GRADE_ACTIONS: &[&str] = &[
     "next_color_node", "prev_color_node", "printer_blue_down", "printer_blue_up", "printer_green_down", "printer_green_up",
     "printer_master_down", "printer_master_up", "printer_red_down", "printer_red_up", "reset_current_node", "toggle_node_bypass",
+    "add_serial_node",
 ];
 /// Playback, read wherever no text field or dialog has the keys
 /// (`panels::transport`).
@@ -718,6 +719,10 @@ impl KeyBindings {
         bind(&mut b, "prev_color_node", vec![KeyCombo::new("[")]);
         bind(&mut b, "next_color_node", vec![KeyCombo::new("]")]);
         bind(&mut b, "toggle_node_bypass", vec![KeyCombo::alt("D")]);
+        // Resolve's keys, Alt+S and Shift+D, in its layout; unbound in
+        // Klipp's, where Shift+D and Alt+S are taken.
+        bind(&mut b, "add_serial_node", vec![]);
+        bind(&mut b, "bypass_grades", vec![]);
         bind(&mut b, "reset_current_node", vec![KeyCombo::ctrl_shift("R")]);
         // Printer lights (#241), laid out as the numeric keypad's rows:
         // 7 8 9 raise red, green, blue, 4 5 6 lower them, 3 and 1 the
@@ -935,6 +940,8 @@ impl KeyBindings {
             "toggle_loop" => "Toggle Loop Playback",
             "toggle_fullscreen" => "Toggle Fullscreen",
             "toggle_before_after" => "Toggle Before/After",
+            "bypass_grades" => "Bypass Grades (Whole Frame)",
+            "add_serial_node" => "Add Serial Node",
             "toggle_color_panel" => "Toggle Colour Panel",
             "toggle_veylvik_page" => "Toggle Veylvik Page",
             "toggle_scopes" => "Toggle Scopes",
@@ -1013,7 +1020,7 @@ impl KeyBindings {
             ("Timeline", &["add_default_transition", "add_audio_crossfade", "nudge_clips_back", "nudge_clips_forward", "nudge_clips_back_many", "nudge_clips_forward_many", "move_clips_up_a_track", "move_clips_down_a_track", "select_edit_point", "extend_edit", "play_around_edit", "trim_edit_back", "trim_edit_forward", "trim_edit_back_many", "trim_edit_forward_many", "insert_edit", "overwrite_edit", "fit_to_fill_edit", "place_on_top_edit", "append_edit", "replace_edit", "lift_edit", "extract_edit", "toggle_edit_mode", "ripple_trim_head", "ripple_trim_tail", "trim_out_to_playhead", "trim_in_to_playhead", "freeze_frame", "freeze_track"]),
             ("Navigation", &["next_edit_point", "prev_edit_point", "leave_compound", "next_marker", "prev_marker", "set_in_point", "set_out_point", "clear_in_point", "clear_out_point", "clear_in_out", "set_range_to_clip", "go_to_timecode", "match_frame_program_to_source", "match_frame_source_to_program"]),
             ("Transport", &["play_pause", "step_forward", "step_backward", "go_to_start", "go_to_end", "shuttle_reverse", "shuttle_pause", "shuttle_forward", "toggle_loop", "play_in_to_out"]),
-            ("Viewer", &["toggle_fullscreen", "toggle_before_after", "toggle_color_panel", "toggle_veylvik_page", "toggle_scopes", "toggle_zebra", "toggle_false_color", "toggle_perf_overlay", "toggle_perf_recording", "toggle_matte_preview", "toggle_safe_areas", "toggle_grid_overlay", "extract_frame_to_file", "extract_frame_to_bin"]),
+            ("Viewer", &["toggle_fullscreen", "toggle_before_after", "bypass_grades", "toggle_color_panel", "toggle_veylvik_page", "toggle_scopes", "toggle_zebra", "toggle_false_color", "toggle_perf_overlay", "toggle_perf_recording", "toggle_matte_preview", "toggle_safe_areas", "toggle_grid_overlay", "extract_frame_to_file", "extract_frame_to_bin"]),
             ("Window", &["command_palette", "toggle_browser_panel", "toggle_inspector_panel", "toggle_audio_mixer", "toggle_subtitle_editor", "toggle_project_notes", "focus_panel_search"]),
             ("Display", &["swap_stacked_focus", "toggle_snap", "toggle_skimming", "toggle_audio_skim", "fit_to_window", "zoom_to_selection", "zoom_in", "zoom_out"]),
             ("Markers", &["add_marker", "add_clip_marker", "toggle_keyframe", "toggle_keyframe_editor", "prev_keyframe", "next_keyframe", "key_ease_in", "key_ease_out", "key_ease_in_out", "key_linear"]),
@@ -1021,7 +1028,7 @@ impl KeyBindings {
                 "multicam_angle_4", "multicam_angle_5", "multicam_angle_6",
                 "multicam_angle_7", "multicam_angle_8", "multicam_angle_9",
                 "create_multicam", "toggle_multicam_mode"]),
-            ("Colour", &["prev_color_node", "next_color_node", "toggle_node_bypass", "reset_current_node", "printer_red_up", "printer_red_down", "printer_green_up", "printer_green_down", "printer_blue_up", "printer_blue_down", "printer_master_up", "printer_master_down", "cycle_scope_mode", "copy_color_nodes", "paste_color_nodes"]),
+            ("Colour", &["prev_color_node", "next_color_node", "add_serial_node", "toggle_node_bypass", "reset_current_node", "printer_red_up", "printer_red_down", "printer_green_up", "printer_green_down", "printer_blue_up", "printer_blue_down", "printer_master_up", "printer_master_down", "cycle_scope_mode", "copy_color_nodes", "paste_color_nodes"]),
             ("AI Tools", &["ai_remove_background", "ai_isolate_object", "ai_detect_objects", "ai_run_inference", "ai_cancel_inference", "toggle_ai_tools_panel"]),
             ("Other", &["create_title", "connect_clip", "disconnect_clip"]),
         ]
@@ -1463,6 +1470,19 @@ mod preset_tests {
         kb.reset_to_preset();
         assert!(kb.overrides().is_empty());
         assert_eq!(kb.bindings, KeymapPreset::Premiere.bindings());
+    }
+
+    /// In the Resolve layout Alt+S adds a serial node and Shift+D
+    /// bypasses the grades on the whole frame, as in Resolve; Klipp's own
+    /// layout gives neither a key.
+    #[test]
+    fn resolves_node_keys_are_resolves() {
+        let kb = KeyBindings::from_preset(KeymapPreset::Resolve);
+        assert_eq!(kb.display_for("add_serial_node"), "Alt+S");
+        assert_eq!(kb.display_for("bypass_grades"), "Shift+D");
+        assert_eq!(kb.display_for("toggle_before_after"), "", "Shift+D is the bypass, not the split");
+        let ours = KeyBindings::defaults();
+        assert_eq!((ours.display_for("add_serial_node"), ours.display_for("bypass_grades")), (String::new(), String::new()));
     }
 
     #[test]

@@ -189,6 +189,7 @@ pub(crate) fn writes(cmd: &AppCommand) -> bool {
         | AppCommand::ToggleColorPanel
         | AppCommand::ShowEffectsBrowser
         | AppCommand::ToggleBeforeAfter
+        | AppCommand::BypassGrades
         | AppCommand::ToggleBrowserPanel
         | AppCommand::ToggleInspectorPanel
         | AppCommand::ToggleStabilizationCompare

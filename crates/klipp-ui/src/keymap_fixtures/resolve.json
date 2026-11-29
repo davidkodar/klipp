@@ -616,11 +616,15 @@
     "Shift+S"
    ]
   },
-  "toggle_before_after": {
+  "bypass_grades": {
    "command": "Bypass Color Grades and Fusion Effects",
    "keys": [
     "Shift+D"
    ]
+  },
+  "toggle_before_after": {
+   "command": "Split Screen (no default key)",
+   "keys": []
   },
   "toggle_browser_panel": {
    "command": "Show/hide Media Pool panel (Interface Toolbar)",
@@ -660,6 +664,12 @@
    "command": "Source Viewer mode drop-down > Multicam",
    "keys": [],
    "note": "Chosen from the Source Viewer mode drop-down; no key given."
+  },
+  "add_serial_node": {
+   "command": "Color > Nodes > Add Serial",
+   "keys": [
+    "Alt+S"
+   ]
   },
   "toggle_node_bypass": {
    "command": "Color > Nodes > Enable/Disable Selected Nodes",
@@ -1440,12 +1450,6 @@
    "command": "Highlight BW (high-contrast highlight)",
    "keys": [
     "Shift+Alt+H"
-   ]
-  },
-  {
-   "command": "Color > Nodes > Add Serial",
-   "keys": [
-    "Alt+S"
    ]
   },
   {
