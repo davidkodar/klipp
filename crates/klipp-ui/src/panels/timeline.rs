@@ -1201,6 +1201,15 @@ pub(crate) fn slide_clamped_window(
     (new_tl_in, new_tl_out)
 }
 
+/// How far a slip moves the clip's source window for a drag of `drag_secs`
+/// along the timeline: the other way, as if the picture's film strip were
+/// dragged under the clip, so dragging right shows earlier frames, as in
+/// Premiere Pro, Resolve and Final Cut Pro. Dragging right showed later
+/// frames, the opposite of what an editor from those reaches for.
+pub(crate) fn slip_source_offset(drag_secs: f64) -> f64 {
+    -drag_secs
+}
+
 /// Compute the post-clamp `(source_in, source_out)` for a slip drag.
 ///
 /// `dt` is the slip delta in the same rate as the originals. The clamps mirror
@@ -9354,7 +9363,7 @@ impl TimelinePanel {
         }
         if let (Some(pos), true) = (pointer_pos, pointer_down) {
             let Some(slip) = self.slipping_clip.as_mut() else { return };
-            let dt_secs = f64::from(pos.x - slip.start_x) / f64::from(zoom);
+            let dt_secs = slip_source_offset(f64::from(pos.x - slip.start_x) / f64::from(zoom));
             // Shown in place of the last frame's slip; the engine is told
             // at release, as before.
             if let Some(edit) = slip.gesture.drag_to(dt_secs) {
@@ -15933,6 +15942,15 @@ mod tests {
 
     fn rt(value: i64, rate: u32) -> klipp_core::RationalTime {
         klipp_core::RationalTime { value, rate }
+    }
+
+    /// Dragging a slip right shows earlier frames and left later ones:
+    /// the source window moves against the pointer.
+    #[test]
+    fn a_slip_moves_the_source_against_the_drag() {
+        assert_eq!(slip_source_offset(1.5), -1.5, "right: earlier frames");
+        assert_eq!(slip_source_offset(-0.5), 0.5, "left: later frames");
+        assert_eq!(slip_source_offset(0.0), 0.0);
     }
 
     #[test]
