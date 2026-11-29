@@ -300,3 +300,24 @@ fn bypass_grades_turns_the_whole_frame_ungraded_and_back() {
     assert_eq!(state.bypass_grades_step(), (true, false), "whole: off");
 }
 
+/// Copy from the clip graded, click another away from the playhead,
+/// paste: it goes to the clicked one, the page still grading the clip at
+/// the playhead. It went back onto the clip copied from. Without a click
+/// on the page, or once the click is gone to, the paste goes to the clip
+/// graded.
+#[test]
+fn a_paste_after_a_click_elsewhere_goes_to_the_clicked_clip() {
+    let Cut { mut state, upper, later, .. } = cut();
+    assert_eq!(to_colour_page(&mut state), Some(upper));
+    assert_eq!(state.paste_attributes_targets(), vec![upper], "no click: the clip graded");
+    state.selected_clip = Some(later);
+    state.colour_clip_picked();
+    assert_eq!(state.grade_at_playhead(), Some(upper), "the page grades the clip at the playhead");
+    assert_eq!(state.paste_attributes_targets(), vec![later], "the paste goes to the click");
+    state.go_to_for_grading(later, None);
+    assert_eq!(state.paste_attributes_targets(), vec![later], "gone to: graded and the target");
+    state.active_workspace = Workspace::Edit;
+    state.selected_clip = Some(upper);
+    assert_eq!(state.paste_attributes_targets(), vec![upper], "another page: its selection");
+}
+

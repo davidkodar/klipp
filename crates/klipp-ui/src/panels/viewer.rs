@@ -627,6 +627,42 @@ pub(crate) fn overflow_button_rect(video_rect: egui::Rect) -> egui::Rect {
 const FOCAL_HANDLE_RADIUS: f32 = 5.5;
 const FOCAL_HANDLE_ARM: f32 = FOCAL_HANDLE_RADIUS + 4.0;
 
+/// Where `media`'s In and Out sit along the Source viewer's track, as
+/// parts of its length (0 to 1); `None` for a mark not set, and both
+/// `None` for media with no length.
+pub(crate) fn source_mark_fractions(media: &klipp_media::MediaItem) -> (Option<f32>, Option<f32>) {
+    let dur = media.duration.to_secs_f64();
+    if dur <= 0.0 {
+        return (None, None);
+    }
+    let at = |t: Option<klipp_core::Timecode>| t.map(|t| (t.to_secs_f64() / dur).clamp(0.0, 1.0) as f32);
+    (at(media.default_source_in), at(media.default_source_out))
+}
+
+#[cfg(test)]
+mod source_mark_tests {
+    use super::source_mark_fractions;
+    use klipp_core::RationalTime;
+
+    /// In at 2 s and Out at 6 s of a 10 s file sit at 0.2 and 0.6 of the
+    /// track; a mark alone is drawn alone, none set draws nothing, and a
+    /// mark past the end is held to it.
+    #[test]
+    fn the_marks_sit_where_they_are_in_the_file() {
+        let mut m = klipp_media::MediaItem::synthetic_for_test("/v/a.mov".into(), None);
+        m.duration = RationalTime::from_secs_f64(10.0, 24);
+        assert_eq!(source_mark_fractions(&m), (None, None));
+        m.default_source_in = Some(RationalTime::from_secs_f64(2.0, 24));
+        assert_eq!(source_mark_fractions(&m), (Some(0.2), None));
+        m.default_source_out = Some(RationalTime::from_secs_f64(6.0, 24));
+        assert_eq!(source_mark_fractions(&m), (Some(0.2), Some(0.6)));
+        m.default_source_out = Some(RationalTime::from_secs_f64(12.0, 24));
+        assert_eq!(source_mark_fractions(&m).1, Some(1.0));
+        m.duration = RationalTime::from_secs_f64(0.0, 24);
+        assert_eq!(source_mark_fractions(&m), (None, None));
+    }
+}
+
 impl ViewerPanel {
     pub fn show(
         &mut self,
@@ -2754,6 +2790,33 @@ impl ViewerPanel {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // The source clip's In and Out on the track, where I and O put
+        // them: a bracket at each, the span between tinted. They showed
+        // only as bars at the picture's edges, saying nothing of where.
+        if viewer_kind == ViewerMode::Source {
+            if let Some(media) = state.source_media_id.and_then(|mid| state.document.media_pool.get(&mid)) {
+                let (marked_in, marked_out) = source_mark_fractions(media);
+                let x_at = |f: f32| track_rect.min.x + f * track_rect.width();
+                if let (Some(a), Some(b)) = (marked_in, marked_out) {
+                    ui.painter().rect_filled(
+                        egui::Rect::from_min_max(egui::pos2(x_at(a), track_rect.min.y - 3.0), egui::pos2(x_at(b), track_rect.max.y + 3.0)),
+                        0.0,
+                        theme.accent.gamma_multiply(0.35),
+                    );
+                }
+                let stroke = egui::Stroke::new(2.0_f32, theme.accent);
+                let (top, bottom) = (track_rect.min.y - 6.0, track_rect.max.y + 6.0);
+                // "[" at In, "]" at Out.
+                for (f, inward) in [(marked_in, 4.0_f32), (marked_out, -4.0_f32)] {
+                    let Some(f) = f else { continue };
+                    let x = x_at(f);
+                    ui.painter().line_segment([egui::pos2(x, top), egui::pos2(x, bottom)], stroke);
+                    ui.painter().line_segment([egui::pos2(x, top), egui::pos2(x + inward, top)], stroke);
+                    ui.painter().line_segment([egui::pos2(x, bottom), egui::pos2(x + inward, bottom)], stroke);
                 }
             }
         }

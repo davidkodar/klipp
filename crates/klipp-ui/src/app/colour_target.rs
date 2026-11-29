@@ -103,11 +103,19 @@ impl AppState {
     /// The clips a Paste Attributes goes to: the clip whose own menu asked,
     /// with the rest of the selection when it is part of one, else the
     /// selection. On the Colour page that is the clip graded, the one named
-    /// in its header.
+    /// in its header, or the clip last clicked there while the header
+    /// offers it with "Go to it": the page goes on grading the clip at the
+    /// playhead, and a paste after a click on another clip went to the
+    /// clip copied from.
     pub(crate) fn paste_attributes_targets(&self) -> Vec<ClipId> {
         if let Some(clip) = self.paste_attributes_onto {
             if !self.selected_clips.contains(&clip) && (self.selected_clips.is_empty() || self.selected_clip != Some(clip)) {
                 return vec![clip];
+            }
+        }
+        if self.active_workspace == crate::state::Workspace::Color && self.selected_clips.len() < 2 {
+            if let Some(picked) = self.colour_picked.filter(|c| self.colour_elsewhere_hint() == Some(*c)) {
+                return vec![picked];
             }
         }
         let mut targets = self.selected_clips.clone();
@@ -148,6 +156,7 @@ impl AppState {
     pub(crate) fn colour_clip_picked(&mut self) {
         if self.active_workspace == crate::state::Workspace::Color {
             self.colour_elsewhere = None;
+            self.colour_picked = self.selected_clip;
         }
     }
 
