@@ -429,6 +429,35 @@ fn add_menu(ui: &mut egui::Ui, state: &AppState, clip: &Clip, view: &StackView, 
     });
 }
 
+/// Whether a row's side input is a branch of its own to show: one with
+/// nothing of its own, read from a node on the main chain (a grade's
+/// "frame" input from the Speed Ramp above it, or from the source), is
+/// that chain again, and listed it a second time.
+fn shows_as_branch(branch: &klipp_graph_lift::stack_view::Branch) -> bool {
+    branch.stack.rows().next().is_some()
+}
+
+#[cfg(test)]
+mod branch_tests {
+    use klipp_graph_lift::stack_view::project;
+    use klipp_graph_format::path::Root;
+
+    /// A speed-ramped clip: the ramp is a row, and the grade's "frame"
+    /// input read from it isn't listed again as a branch of its own.
+    #[test]
+    fn a_speed_ramp_is_listed_once() {
+        let clip = klipp_timeline::test_clip::TestClip::media(4.0).effect(klipp_effects::BuiltinEffect::SpeedRamp { speed: 0.5, blend_mode: 2 }).build();
+        let lifted = clip.picture_v2().unwrap();
+        let view = project(Root::Clip { clip: clip.id.0 }, &lifted.picture.graph, &klipp_timeline::RegistryCatalog, None).unwrap();
+        let rows: Vec<_> = view.rows().collect();
+        let ramp_rows = rows.iter().filter(|r| r.type_id.as_str() == "klipp.frame_blend").count();
+        let shown: Vec<_> = rows.iter().flat_map(|r| r.sub_stacks.iter().filter(|b| super::shows_as_branch(b))).collect();
+        assert_eq!(ramp_rows, 1, "{:?}", rows.iter().map(|r| r.type_id.as_str()).collect::<Vec<_>>());
+        assert!(shown.is_empty(), "no branch back to the chain: {:?}", shown.iter().map(|b| b.input.as_str()).collect::<Vec<_>>());
+        assert!(rows.iter().any(|r| !r.sub_stacks.is_empty()), "the grade does read a side input; it is just not shown");
+    }
+}
+
 /// What the add menu's `ty` sends: on `clip` alone, or, with it one of
 /// several selected clips, on each of them that can take a picture
 /// effect, as a drop on the selection does: one undo step, or refused
@@ -893,7 +922,7 @@ fn row_card(ui: &mut egui::Ui, theme: &KlippTheme, state: &AppState, clip: &Clip
     if let Some(n) = node.filter(|_| !row.mask_chips.is_empty()) {
         mask_channel_row(ui, n, &row.addr, row.read_only, cmds);
     }
-    for branch in &row.sub_stacks {
+    for branch in row.sub_stacks.iter().filter(|b| shows_as_branch(b)) {
         // By its own name where it has one (a merge's "Gradient").
         let named = node_at(graph, &branch.source).map_or("", |n| n.label.as_str());
         let from = display_name(graph, &branch.source, named, false);
