@@ -9585,6 +9585,17 @@ mod chart_tool_tests {
         assert!(state.chart_tool.is_none(), "the tool closes");
     }
 
+    /// A composition Veylvik couldn't draw is named in the viewer's note,
+    /// with why, never shown as if its plain media were the composition.
+    #[test]
+    fn a_composition_that_cant_be_drawn_is_said_not_passed_off() {
+        assert_eq!(super::failing_note(&[]), None);
+        let one = super::failing_note(&[(klipp_timeline::CompositionId::new(), "Out of Memory".into())]).unwrap();
+        assert!(one.contains("can't be drawn") && one.contains("Out of Memory") && one.contains("plain media"), "{one}");
+        let two = super::failing_note(&[(klipp_timeline::CompositionId::new(), "a".into()), (klipp_timeline::CompositionId::new(), "b".into())]).unwrap();
+        assert!(two.starts_with("2 Veylvik compositions"), "{two}");
+    }
+
     /// A corner goes where the pointer is, inside the frame; the whole
     /// shape keeps its form and stops at the frame's edge. read_chart
     /// refuses corners off the frame, so the tool never makes any.
@@ -9601,9 +9612,32 @@ mod chart_tool_tests {
     }
 }
 
+/// What the viewer says when Veylvik could not draw compositions: their
+/// clips show their plain media, which must not pass for the composition.
+pub(crate) fn failing_note(failing: &[(klipp_timeline::CompositionId, String)]) -> Option<String> {
+    let (_, why) = failing.first()?;
+    let what = match failing.len() {
+        1 => "A Veylvik composition can't be drawn".to_string(),
+        n => format!("{n} Veylvik compositions can't be drawn"),
+    };
+    Some(format!("{what} ({why}): showing the clip's plain media instead"))
+}
+
 /// While a clip's Veylvik composition is being made ready, the viewer shows
 /// the clip's media; a note at the picture's top left says so until it is.
 fn draw_preparing_note(ui: &egui::Ui, theme: &KlippTheme, image_rect: egui::Rect) {
+    if let Some(note) = failing_note(&klipp_veylvik::failing()) {
+        // Looked at again while it shows: one drawn again takes it down.
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(1000));
+        let font = egui::FontId::proportional(12.0);
+        let galley = ui.painter().layout(note, font, theme.text_primary, (image_rect.width() - 32.0).max(120.0));
+        let pad = egui::vec2(8.0, 4.0);
+        let rect = egui::Rect::from_min_size(image_rect.left_top() + egui::vec2(8.0, 8.0), galley.size() + pad * 2.0);
+        ui.painter().rect_filled(rect, 4.0, theme.bg_raised.gamma_multiply(0.95));
+        ui.painter().rect_stroke(rect, 4.0, egui::Stroke::new(1.0_f32, theme.marker_warning), egui::StrokeKind::Inside);
+        ui.painter().galley(rect.min + pad, galley, theme.text_primary);
+        return;
+    }
     if !klipp_veylvik::preparing() {
         return;
     }
