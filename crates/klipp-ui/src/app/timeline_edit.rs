@@ -354,6 +354,14 @@ impl KlippApp {
                 AppCommand::ApplyMotionPreset { clip_id, preset } => {
                     let cid = *clip_id;
                     let preset = preset.clone();
+                    // A sound has no picture to move: keys put on its
+                    // picture lanes did nothing but show as animated (a
+                    // PiP corner landed on a narration take from the Clip
+                    // menu, 11-29).
+                    if crate::selection::is_sound_only(self.state.sequence(), &self.state.document.media_pool, cid) {
+                        self.state.toast.show("A sound clip has no picture to move: motion presets are for picture clips");
+                        return true;
+                    }
                     // Capture sequence resolution before the mutable
                     // borrow of `seq` so the PiP helpers can read it
                     // without borrow conflicts.
