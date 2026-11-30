@@ -54,6 +54,11 @@ pub(crate) struct VeylvikTab {
     sounds_checked: Option<std::time::Instant>,
     /// When the page last began a frame (see [`VeylvikTab::pace`]).
     paced: Option<std::time::Instant>,
+    /// The compositor's renderer starts the editor drew with, and when that
+    /// was last looked at: one started again after a GPU failure makes a
+    /// new editor, the old one's renderer refusing all work.
+    renewals: u64,
+    renewals_checked: Option<std::time::Instant>,
 }
 
 /// What makes Klipp's view of a picture.
@@ -75,7 +80,7 @@ struct Open {
 
 impl VeylvikTab {
     pub(crate) fn new(render_state: Option<eframe::egui_wgpu::RenderState>) -> Self {
-        Self { render_state, editor: None, host: Arc::new(TabHost::default()), open: None, failed: None, just_shown: true, place: true, going_to: None, carried: None, applied: None, shortcuts: false, view: None, sounds: None, proxies: None, sounds_from: None, sounds_checked: None, paced: None }
+        Self { render_state, editor: None, host: Arc::new(TabHost::default()), open: None, failed: None, just_shown: true, place: true, going_to: None, carried: None, applied: None, shortcuts: false, view: None, sounds: None, proxies: None, sounds_from: None, sounds_checked: None, paced: None, renewals: 0, renewals_checked: None }
     }
 
     /// Whether the editor has the keyboard: the page shows and it was
@@ -172,6 +177,7 @@ impl super::KlippApp {
             if self.veylvik_tab.proxies.replace(self.state.use_proxies).is_some_and(|was| was != self.state.use_proxies) {
                 self.veylvik_tab.reopen();
             }
+            self.veylvik_renew();
             let had = self.veylvik_tab.open.as_ref().map(|o| o.clip);
             if let Err(why) = self.veylvik_open(ui.ctx(), clip) {
                 return say(ui, &why);
@@ -231,6 +237,30 @@ impl super::KlippApp {
             self.veylvik_take_edits();
         });
         self.state.veylvik_keys = self.veylvik_tab.has_keyboard();
+    }
+
+    /// After a GPU failure (out of memory, say) the renderer the editor
+    /// draws with refuses all work: the compositor starts a new one, and
+    /// the editor is made again on it, the clip opened again. Looked at
+    /// once a second.
+    fn veylvik_renew(&mut self) {
+        let tab = &mut self.veylvik_tab;
+        if tab.renewals_checked.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(1)) {
+            return;
+        }
+        tab.renewals_checked = Some(std::time::Instant::now());
+        let Some(compositor) = klipp_veylvik::Compositor::shared() else { return };
+        drop(compositor.renderer());
+        let now = compositor.renewals();
+        if now != tab.renewals && tab.editor.is_some() {
+            if let Some(mut old) = tab.editor.take() {
+                old.close();
+            }
+            tab.reopen();
+            tab.place = true;
+            tracing::warn!("the Veylvik page's editor made again on Veylvik's new renderer");
+        }
+        tab.renewals = now;
     }
 
     /// Have `clip` open in the editor, its composition made first if it has
