@@ -285,7 +285,12 @@ impl NewInspectorPanel {
         // Its row is there before anything is keyed, so the first key
         // moves no field: it came in above the tabs with the first key and
         // put every field a row lower, under a double-click aimed at it.
+        // A sound has no picture: keys on picture lanes it was somehow
+        // given (seen: Position and Scale on a narration take) are not
+        // listed, as no tab of its has their fields (#3128).
+        let sound_only = clip_info.is_some_and(|(_, c)| crate::selection::is_sound_only(state.sequence(), &state.document.media_pool, c.id));
         let animated = clip_info.map(|(_, c)| crate::param_focus::animated(c)).unwrap_or_default();
+        let animated = crate::param_focus::heard_only(animated, sound_only);
         if clip_info.is_some() && animated.is_empty() {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
