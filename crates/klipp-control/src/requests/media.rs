@@ -951,7 +951,7 @@ fn veylvik_composition_reply(clip: klipp_core::ClipId, id: Option<klipp_timeline
         });
     };
     let bytes = klipp_veylvik::project_compositions().get(&id).cloned();
-    let parsed = bytes.as_deref().map(serde_json::from_slice::<klipp_veylvik::Composition>);
+    let parsed = bytes.as_deref().map(klipp_veylvik::read_composition);
     let mut reply = json!({
         "clip_id": clip.0.to_string(),
         "composition_id": id.to_string(),

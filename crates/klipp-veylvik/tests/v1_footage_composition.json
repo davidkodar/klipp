@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "width": 3840,
+ "height": 2160,
+ "frame_rate": {
+  "ticks": 30,
+  "rate": 1
+ },
+ "frame_count": 485,
+ "nodes": {
+  "45c62464-3097-476a-9398-8343f8ca4564": {
+   "id": "45c62464-3097-476a-9398-8343f8ca4564",
+   "version": 1,
+   "label": "clip.mp4",
+   "operation": {
+    "type": "footage",
+    "asset": "clip",
+    "timing": {
+     "start": {
+      "ticks": 0,
+      "rate": 1
+     },
+     "source_in": {
+      "ticks": 0,
+      "rate": 1
+     },
+     "source_out": null
+    },
+    "placement": "fit",
+    "colour": {
+     "curve": "auto",
+     "gamut": "auto"
+    },
+    "layer": null
+   },
+   "inputs": {}
+  }
+ },
+ "groups": {},
+ "output": "45c62464-3097-476a-9398-8343f8ca4564"
+}

@@ -119,7 +119,7 @@ fn key_of(bytes: &[u8], assets: &Path, until_secs: f64) -> u64 {
 /// Mix the composition in `bytes` from its start to `until_secs` (and a
 /// second over) into `file` and its WAV twin; `false` when it has no sound.
 pub fn make(bytes: &[u8], assets: &Path, until_secs: f64, file: &Path) -> Result<bool, String> {
-    let doc: veylvik_document::Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let doc: veylvik_document::Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     let end = until_secs.max(0.0) + 1.0;
     let frames = (end * f64::from(RATE)).ceil() as usize;
     let mut samples = vec![0.0f32; frames * 2];

@@ -457,7 +457,7 @@ impl super::KlippApp {
         let it = &seq.tracks[t].clips[c];
         if let Some(id) = it.composition {
             if let Some(bytes) = self.state.compositions.get(&id) {
-                let composition: klipp_veylvik::Composition = serde_json::from_slice(bytes).map_err(|e| format!("its composition can't be read: {e}"))?;
+                let composition: klipp_veylvik::Composition = klipp_veylvik::read_composition(bytes).map_err(|e| format!("its composition can't be read: {e}"))?;
                 return Ok((composition, id));
             }
         }
@@ -553,7 +553,7 @@ impl super::KlippApp {
             }
         };
         let ctx = klipp_effects::gpu_context::GpuContext::shared()?;
-        Some(klipp_veylvik::below::PageBelow::new(snapshot, it, media_fps, frames, ctx.device()))
+        Some(klipp_veylvik::below::PageBelow::new(snapshot, it, media_fps, frames, ctx.device(), ctx.queue()))
     }
 
     /// The media of the pool `composition` lays in, as the editor reads it.

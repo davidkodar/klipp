@@ -14,7 +14,7 @@ use crate::{fault, mix};
 /// picture: a footage node of [`crate::BELOW_KEY`] and its output merged
 /// over it. One that reads them already is given back as it is.
 pub fn over_below(bytes: &[u8]) -> Result<Arc<[u8]>, String> {
-    let mut c: Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let mut c: Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     if crate::bytes_read_below(bytes) {
         return Ok(bytes.into());
     }
@@ -68,7 +68,7 @@ impl PageBelow {
     /// What is below `clip`, its media `frames` long at `media_fps`,
     /// `snapshot` being its sequence frozen with the clip's track and those
     /// above it empty ([`without_from`]).
-    pub fn new(snapshot: klipp_render::SequenceSnapshot, clip: Clip, media_fps: f64, frames: u32, device: Arc<wgpu::Device>) -> Self {
+    pub fn new(snapshot: klipp_render::SequenceSnapshot, clip: Clip, media_fps: f64, frames: u32, device: Arc<wgpu::Device>, queue: Arc<wgpu::Queue>) -> Self {
         let media_fps = if media_fps > 0.0 { media_fps } else { 25.0 };
         let size = [snapshot.width.max(1), snapshot.height.max(1)];
         // Timed as the clip's footage: a composition's time is its media's.
@@ -92,7 +92,7 @@ impl PageBelow {
                 let linear = renderer.render_linear_on_gpu(timeline, time, w, h, &mut src, opts).unwrap_or_else(|| renderer.render(timeline, time, w, h, &mut src, opts));
                 let _ = src.end_frame();
                 let made = (linear.len() == w as usize * h as usize * 4).then(|| {
-                    wgpu::util::DeviceExt::create_buffer_init(device.as_ref(), &wgpu::util::BufferInitDescriptor { label: Some("veylvik page below"), contents: bytemuck::cast_slice(&linear), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC })
+                    crate::buffer_with(&device, &queue, "veylvik page below", bytemuck::cast_slice(&linear), wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC)
                 });
                 let _ = reply.send(made.ok_or_else(|| format!("Klipp drew no frame below the clip at {secs:.3} s")));
             }

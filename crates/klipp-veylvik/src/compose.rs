@@ -96,7 +96,7 @@ struct Bridge {
 }
 
 impl Bridge {
-    fn new(device: &wgpu::Device) -> Self {
+    fn new(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("veylvik footage srgb8"), source: wgpu::ShaderSource::Wgsl(include_str!("shaders/srgb8_to_linear.wgsl").into()) });
         let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
             binding,
@@ -127,7 +127,18 @@ impl Bridge {
         let linear = klipp_effects::srgb_u8_to_linear_f32_rgba(&bytes);
         let pixels = linear.as_chunks::<4>().0;
         let table: Vec<f32> = pixels.iter().map(|p| p[0]).chain(pixels.iter().map(|p| p[3])).collect();
-        let lut = wgpu::util::DeviceExt::create_buffer_init(device, &wgpu::util::BufferInitDescriptor { label: Some("veylvik footage srgb8 table"), contents: bytemuck::cast_slice(&table), usage: wgpu::BufferUsages::STORAGE });
+        // Made, then written through the queue: one mapped at creation is
+        // mapped even when the card had no room for it, and reading back
+        // the failed mapping panicked the engine thread (seen 11-30 with
+        // the card nearly full). Written this way, an out-of-memory buffer
+        // is an error the device reports and the next frame recovers from.
+        let lut = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("veylvik footage srgb8 table"),
+            size: std::mem::size_of_val(table.as_slice()) as u64,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        queue.write_buffer(&lut, 0, bytemuck::cast_slice(&table));
         Self { pipeline, layout, lut }
     }
 }
@@ -547,9 +558,8 @@ impl Compositor {
                 return parsed.clone();
             }
         }
-        let parsed = serde_json::from_slice::<Composition>(&bytes)
-            .map_err(|e| veylvik_document::explain_parse(&e))
-            .and_then(|c| c.validate().map(|_| c).map_err(|e| e.to_string()));
+        // Upgraded to this Veylvik's node versions and validated.
+        let parsed = crate::read_composition(&bytes);
         state.parsed.insert(id, (bytes, parsed.clone()));
         parsed
     }
@@ -803,10 +813,7 @@ impl Compositor {
 
     /// Linear floats from the CPU, sent up.
     fn upload(&self, linear: Arc<Vec<f32>>, w: u32, h: u32) -> Arc<dyn GpuFramePixels> {
-        let buffer = wgpu::util::DeviceExt::create_buffer_init(
-            self.device.as_ref(),
-            &wgpu::util::BufferInitDescriptor { label: Some("veylvik footage"), contents: bytemuck::cast_slice(&linear), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC },
-        );
+        let buffer = crate::buffer_with(&self.device, &self.queue, "veylvik footage", bytemuck::cast_slice(&linear), wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
         let footage = Footage::on_device(buffer, w, h, &self.device, &self.queue);
         let _ = footage.linear.set(linear);
         Arc::new(footage)
@@ -839,15 +846,12 @@ impl Compositor {
 
     /// `src`'s sRGB bytes into `dst` as linear floats, `pixels` of them.
     fn expand_srgb8(&self, src: &wgpu::Buffer, dst: &wgpu::Buffer, pixels: u64) {
-        let bridge = self.bridge.get_or_init(|| Bridge::new(&self.device));
+        let bridge = self.bridge.get_or_init(|| Bridge::new(&self.device, &self.queue));
         const GROUP: u64 = 256;
         const MAX_X: u64 = 65_535;
         let groups = pixels.div_ceil(GROUP);
         let (x, y) = (groups.min(MAX_X), groups.div_ceil(MAX_X));
-        let count = wgpu::util::DeviceExt::create_buffer_init(
-            self.device.as_ref(),
-            &wgpu::util::BufferInitDescriptor { label: Some("veylvik footage srgb8 count"), contents: bytemuck::cast_slice(&[pixels as u32, (x * GROUP) as u32, 0, 0]), usage: wgpu::BufferUsages::UNIFORM },
-        );
+        let count = crate::buffer_with(&self.device, &self.queue, "veylvik footage srgb8 count", bytemuck::cast_slice(&[pixels as u32, (x * GROUP) as u32, 0, 0]), wgpu::BufferUsages::UNIFORM);
         let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("veylvik footage srgb8"),
             layout: &bridge.layout,
@@ -921,7 +925,7 @@ pub fn bytes_read_below(bytes: &[u8]) -> bool {
     if !bytes.windows(BELOW_KEY.len()).any(|w| w == BELOW_KEY.as_bytes()) {
         return false;
     }
-    serde_json::from_slice::<Composition>(bytes).is_ok_and(|c| crate::host_key::host_keys(&c).contains(&crate::host_key::HostKey::Below))
+    crate::read_composition(bytes).is_ok_and(|c| crate::host_key::host_keys(&c).contains(&crate::host_key::HostKey::Below))
 }
 
 /// The open project's compositions now: on open, on a save that gave a

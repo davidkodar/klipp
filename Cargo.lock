@@ -412,7 +412,7 @@ dependencies = [
  "futures-lite",
  "parking",
  "polling",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "slab",
  "windows-sys 0.61.2",
 ]
@@ -454,7 +454,7 @@ dependencies = [
  "cfg-if",
  "event-listener",
  "futures-lite",
- "rustix 1.1.4",
+ "rustix 1.1.6",
 ]
 
 [[package]]
@@ -480,7 +480,7 @@ dependencies = [
  "cfg-if",
  "futures-core",
  "futures-io",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "signal-hook-registry",
  "slab",
  "windows-sys 0.61.2",
@@ -767,7 +767,7 @@ checksum = "4dbf9978365bac10f54d1d4b04f7ce4427e51f71d61f2fe15e3fed5166474df7"
 dependencies = [
  "bitflags 2.13.1",
  "polling",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "slab",
  "tracing",
 ]
@@ -791,7 +791,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "138efcf0940a02ebf0cc8d1eff41a1682a46b431630f4c52450d6265876021fa"
 dependencies = [
  "calloop 0.14.4",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "wayland-backend",
  "wayland-client",
 ]
@@ -807,7 +807,7 @@ dependencies = [
  "cudarc",
  "gemm 0.17.1",
  "half",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "num-traits",
  "num_cpus",
  "rand 0.9.4",
@@ -2379,7 +2379,7 @@ version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8"
 dependencies = [
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "windows-link",
 ]
 
@@ -2413,10 +2413,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0de51e6874e94e7bf76d726fc5d13ba782deca734ff60d5bb2fb2607c7406555"
 dependencies = [
  "cfg-if",
+ "js-sys",
  "libc",
  "r-efi 6.0.0",
  "wasip2",
  "wasip3",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3437,7 +3439,7 @@ dependencies = [
  "klipp-timeline",
  "klipp-title",
  "klipp-transitions",
- "lz4_flex",
+ "lz4_flex 0.11.6",
  "pollster 0.3.0",
  "rayon",
  "ringbuf 0.4.8",
@@ -3510,7 +3512,7 @@ version = "0.3.6"
 dependencies = [
  "bytemuck",
  "half",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "naga",
  "pollster 0.3.0",
  "tracing",
@@ -4156,9 +4158,9 @@ dependencies = [
 
 [[package]]
 name = "libc"
-version = "0.2.185"
+version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "52ff2c0fe9bc6cb6b14a0592c2ff4fa9ceb83eea9db979b0487cd054946a2b8f"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "libloading"
@@ -4416,6 +4418,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+dependencies = [
+ "twox-hash",
+]
+
+[[package]]
 name = "mach2"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4466,9 +4477,9 @@ dependencies = [
 
 [[package]]
 name = "memmap2"
-version = "0.9.11"
+version = "0.9.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1219ed1b7f229ee7104d281dd01d6802fe28bb6e95d292942c4daacdeb798c0"
+checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
 dependencies = [
  "libc",
  "stable_deref_trait",
@@ -4707,6 +4718,18 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "memoffset",
+]
+
+[[package]]
+name = "nix"
+version = "0.31.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
+dependencies = [
+ "bitflags 2.13.1",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
 ]
 
 [[package]]
@@ -5218,6 +5241,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "openusd"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "caf1d3030ab9442f205c20a6c551754f4bc4b8e6727e49f915c4f482345c7dc5"
+dependencies = [
+ "bitflags 2.13.1",
+ "bytemuck",
+ "derive_more",
+ "half",
+ "logos",
+ "lz4_flex 0.14.2",
+ "num-traits",
+ "regex-lite",
+ "rustc-hash 2.1.1",
+ "strum",
+ "thiserror 2.0.18",
+ "windows-sys 0.61.2",
+ "zip 9.4.1",
+ "zmij",
+]
+
+[[package]]
 name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5605,7 +5650,7 @@ dependencies = [
  "concurrent-queue",
  "hermit-abi",
  "pin-project-lite",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "windows-sys 0.61.2",
 ]
 
@@ -6103,6 +6148,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+
+[[package]]
 name = "regex-syntax"
 version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6284,9 +6335,9 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.4"
+version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
 dependencies = [
  "bitflags 2.13.1",
  "errno",
@@ -6393,7 +6444,7 @@ checksum = "b6277f0217056f77f1d8f49f2950ac6c278c0d607c45f5ee99328d792ede24ec"
 dependencies = [
  "ab_glyph",
  "log",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "smithay-client-toolkit 0.19.2",
  "tiny-skia",
 ]
@@ -6679,7 +6730,7 @@ dependencies = [
  "cursor-icon",
  "libc",
  "log",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "rustix 0.38.44",
  "thiserror 1.0.69",
  "wayland-backend",
@@ -6704,8 +6755,8 @@ dependencies = [
  "cursor-icon",
  "libc",
  "log",
- "memmap2 0.9.11",
- "rustix 1.1.4",
+ "memmap2 0.9.12",
+ "rustix 1.1.6",
  "thiserror 2.0.18",
  "wayland-backend",
  "wayland-client",
@@ -6794,6 +6845,27 @@ dependencies = [
  "parking_lot 0.12.5",
  "phf_shared 0.11.3",
  "precomputed-hash",
+]
+
+[[package]]
+name = "strum"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd"
+dependencies = [
+ "strum_macros",
+]
+
+[[package]]
+name = "strum_macros"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.117",
 ]
 
 [[package]]
@@ -7009,7 +7081,7 @@ dependencies = [
  "fastrand",
  "getrandom 0.4.2",
  "once_cell",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "windows-sys 0.61.2",
 ]
 
@@ -7512,6 +7584,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+
+[[package]]
 name = "typenum"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7535,6 +7613,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ufbx"
+version = "0.11.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "260522f1eb74139f0e78b29dd82a58e5437d728c5498024a39e5af7282694240"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "ug"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7543,7 +7630,7 @@ dependencies = [
  "gemm 0.18.2",
  "half",
  "libloading 0.8.9",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "num",
  "num-traits",
  "num_cpus",
@@ -7815,7 +7902,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "veylvik-audio"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "cpal",
  "veylvik-document",
@@ -7823,9 +7910,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-cloth"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
 name = "veylvik-color"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "cc",
  "naga",
@@ -7835,7 +7930,7 @@ dependencies = [
 [[package]]
 name = "veylvik-control"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
@@ -7846,7 +7941,7 @@ dependencies = [
 [[package]]
 name = "veylvik-decode"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "ffmpeg-next",
  "veylvik-interop",
@@ -7855,7 +7950,7 @@ dependencies = [
 [[package]]
 name = "veylvik-document"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -7870,7 +7965,7 @@ dependencies = [
 [[package]]
 name = "veylvik-editor"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "ashpd",
  "bytemuck",
@@ -7882,19 +7977,25 @@ dependencies = [
  "serde_json",
  "ttf-parser 0.25.1",
  "veylvik-audio",
+ "veylvik-cloth",
  "veylvik-color",
  "veylvik-control",
  "veylvik-document",
  "veylvik-expr",
+ "veylvik-fluid",
  "veylvik-io",
+ "veylvik-nuke",
+ "veylvik-ofx",
  "veylvik-presets",
  "veylvik-preview",
  "veylvik-render",
  "veylvik-render3d",
+ "veylvik-rigid",
  "veylvik-scene",
  "veylvik-segment",
  "veylvik-shader",
  "veylvik-solve",
+ "veylvik-splat",
  "veylvik-text",
  "veylvik-track",
  "veylvik-warp",
@@ -7904,23 +8005,55 @@ dependencies = [
 [[package]]
 name = "veylvik-expr"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+
+[[package]]
+name = "veylvik-fbx"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "ufbx",
+ "veylvik-document",
+ "veylvik-mesh",
+]
+
+[[package]]
+name = "veylvik-figure"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "veylvik-mesh",
+]
+
+[[package]]
+name = "veylvik-fluid"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "rayon",
+ "veylvik-cloth",
+]
 
 [[package]]
 name = "veylvik-interop"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "ash",
+ "bytemuck",
  "cudarc",
+ "libloading 0.8.9",
+ "memmap2 0.9.12",
+ "rustix 1.1.6",
  "wgpu",
 ]
 
 [[package]]
 name = "veylvik-io"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
+ "bytemuck",
  "exr",
  "gltf",
  "image",
@@ -7930,38 +8063,77 @@ dependencies = [
  "serde_json",
  "sha2",
  "usvg 0.48.1",
+ "veylvik-cloth",
  "veylvik-color",
  "veylvik-decode",
  "veylvik-document",
+ "veylvik-fbx",
+ "veylvik-fluid",
+ "veylvik-look",
  "veylvik-mesh",
+ "veylvik-ofx",
  "veylvik-render",
  "veylvik-render3d",
+ "veylvik-rigid",
  "veylvik-scene",
+ "veylvik-splat",
  "veylvik-text",
+ "veylvik-usd",
+ "zstd",
+]
+
+[[package]]
+name = "veylvik-look"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
 name = "veylvik-mesh"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "lyon_tessellation",
  "veylvik-document",
 ]
 
 [[package]]
-name = "veylvik-presets"
+name = "veylvik-nuke"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "serde_json",
  "veylvik-document",
 ]
 
 [[package]]
+name = "veylvik-ofx"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "serde",
+ "serde_json",
+ "veylvik-document",
+ "veylvik-interop",
+]
+
+[[package]]
+name = "veylvik-presets"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "serde",
+ "serde_json",
+ "veylvik-document",
+ "veylvik-shader",
+]
+
+[[package]]
 name = "veylvik-preview"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "bytemuck",
  "flate2",
@@ -7976,7 +8148,7 @@ dependencies = [
 [[package]]
 name = "veylvik-render"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "bytemuck",
  "half",
@@ -7991,6 +8163,7 @@ dependencies = [
  "veylvik-interop",
  "veylvik-scene",
  "veylvik-shader",
+ "veylvik-splat",
  "veylvik-text",
  "veylvik-warp",
  "wgpu",
@@ -7999,29 +8172,45 @@ dependencies = [
 [[package]]
 name = "veylvik-render3d"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "bytemuck",
  "veylvik-document",
  "veylvik-render",
  "veylvik-scene",
+ "veylvik-splat",
+ "veylvik-trace",
  "wgpu",
+]
+
+[[package]]
+name = "veylvik-rigid"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "lyon_tessellation",
+ "rayon",
+ "veylvik-mesh",
 ]
 
 [[package]]
 name = "veylvik-scene"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
+ "veylvik-cloth",
  "veylvik-document",
+ "veylvik-figure",
+ "veylvik-fluid",
  "veylvik-mesh",
+ "veylvik-rigid",
  "veylvik-text",
 ]
 
 [[package]]
 name = "veylvik-segment"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "image",
  "serde",
@@ -8035,17 +8224,27 @@ dependencies = [
 [[package]]
 name = "veylvik-shader"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 
 [[package]]
 name = "veylvik-solve"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+
+[[package]]
+name = "veylvik-splat"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "bytemuck",
+ "pollster 0.4.0",
+ "wgpu",
+]
 
 [[package]]
 name = "veylvik-text"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "epaint_default_fonts",
  "harfrust",
@@ -8055,9 +8254,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-trace"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "bytemuck",
+ "pollster 0.4.0",
+ "veylvik-mesh",
+ "wgpu",
+]
+
+[[package]]
 name = "veylvik-track"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "bytemuck",
  "serde",
@@ -8071,9 +8281,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "veylvik-usd"
+version = "0.1.0"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+dependencies = [
+ "openusd",
+ "veylvik-document",
+ "veylvik-mesh",
+]
+
+[[package]]
 name = "veylvik-warp"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=8bcfd3c#8bcfd3cbccb9697eb56a05148f8249ef9f25d3f3"
+source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
 dependencies = [
  "veylvik-document",
 ]
@@ -8213,7 +8433,7 @@ checksum = "aa75f400b7f719bcd68b3f47cd939ba654cedeef690f486db71331eec4c6a406"
 dependencies = [
  "cc",
  "downcast-rs",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "scoped-tls",
  "smallvec",
  "wayland-sys",
@@ -8226,7 +8446,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab51d9f7c071abeee76007e2b742499e535148035bb835f97aaed1338cf516c3"
 dependencies = [
  "bitflags 2.13.1",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "wayland-backend",
  "wayland-scanner",
 ]
@@ -8248,7 +8468,7 @@ version = "0.31.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4b3298683470fbdc6ca40151dfc48c8f2fd4c41a26e13042f801f85002384091"
 dependencies = [
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "wayland-client",
  "xcursor",
 ]
@@ -8680,7 +8900,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -9144,7 +9364,7 @@ dependencies = [
  "dpi",
  "js-sys",
  "libc",
- "memmap2 0.9.11",
+ "memmap2 0.9.12",
  "ndk 0.9.0",
  "objc2 0.5.2",
  "objc2-app-kit 0.2.2",
@@ -9309,7 +9529,7 @@ dependencies = [
  "libc",
  "libloading 0.8.9",
  "once_cell",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "x11rb-protocol",
 ]
 
@@ -9326,7 +9546,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32e45ad4206f6d2479085147f02bc2ef834ac85886624a23575ae137c8aa8156"
 dependencies = [
  "libc",
- "rustix 1.1.4",
+ "rustix 1.1.6",
 ]
 
 [[package]]
@@ -9445,7 +9665,7 @@ dependencies = [
  "futures-sink",
  "futures-util",
  "hex",
- "nix",
+ "nix 0.29.0",
  "ordered-stream",
  "rand 0.8.5",
  "serde",
@@ -9483,7 +9703,7 @@ dependencies = [
  "hex",
  "libc",
  "ordered-stream",
- "rustix 1.1.4",
+ "rustix 1.1.6",
  "serde",
  "serde_repr",
  "tracing",
@@ -9704,6 +9924,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "zip"
+version = "9.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23f17fbc870bfac28c6228aed7d6e6df352e26bf7015c4313727e16a7a01ce5e"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.2",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix 0.31.4",
+ "typed-path",
+ "windows-sys 0.61.2",
+ "zopfli",
+]
+
+[[package]]
 name = "zlib-rs"
 version = "0.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9711,9 +9949,21 @@ checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
 
 [[package]]
 name = "zmij"
-version = "1.0.21"
+version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zopfli"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f05cd8797d63865425ff89b5c4a48804f35ba0ce8d125800027ad6017d2b5249"
+dependencies = [
+ "bumpalo",
+ "crc32fast",
+ "log",
+ "simd-adler32",
+]
 
 [[package]]
 name = "zstd"
