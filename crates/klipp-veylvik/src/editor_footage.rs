@@ -126,10 +126,7 @@ impl EditorFootage {
                 let mut source = ExportFrameSource::shared(media, fps, working);
                 let duration_secs = f64::from(frames) / fps;
                 let frame_secs = 1.0 / fps;
-                let upload = |pixels: &[f32]| wgpu::util::DeviceExt::create_buffer_init(
-                    device.as_ref(),
-                    &wgpu::util::BufferInitDescriptor { label: Some("veylvik tab footage"), contents: bytemuck::cast_slice(pixels), usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC },
-                );
+                let upload = |pixels: &[f32]| crate::buffer_with(&device, &queue, "veylvik tab footage", bytemuck::cast_slice(pixels), wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
                 // The decoder's converter may reuse its buffer for the next
                 // frame: each frame is copied to one of its own before it is
                 // handed over, so reading ahead can't change one Veylvik reads.

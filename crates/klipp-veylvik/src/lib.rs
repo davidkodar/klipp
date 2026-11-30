@@ -10,6 +10,41 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
 
 pub use veylvik_document::{Composition, Time};
+
+/// A composition from the bytes a project holds, brought up to this
+/// Veylvik's format first: a node type whose version went up since the
+/// composition was saved (Footage and LUT to 2 for HDR white) is upgraded
+/// by Veylvik's own steps, as its editor does on opening a file. Read with
+/// plain serde instead, every composition saved before such a change
+/// failed as "invalid identity or version" and its clip showed its media.
+pub fn read_composition(bytes: &[u8]) -> Result<Composition, String> {
+    veylvik_document::format::read(bytes).map_err(|e| e.to_string())
+}
+
+/// A buffer holding `contents`, made and then written through the queue.
+/// One mapped at creation (`create_buffer_init`) is mapped even when the
+/// card had no room for it, and reading the failed mapping back panics:
+/// with the card nearly full that took the engine thread down (11-30).
+/// Written this way, a buffer there was no room for is an out-of-memory
+/// error the device reports, and the next frame tries again.
+pub(crate) fn buffer_with(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, contents: &[u8], usage: wgpu::BufferUsages) -> wgpu::Buffer {
+    // A zero-sized buffer can't be bound: four bytes at least.
+    let size = (contents.len() as u64).max(4).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT);
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    if !contents.is_empty() {
+        let mut padded;
+        let bytes = if (contents.len() as u64).is_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT) {
+            contents
+        } else {
+            padded = contents.to_vec();
+            padded.resize(contents.len().next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT as usize), 0);
+            &padded
+        };
+        queue.write_buffer(&buffer, 0, bytes);
+    }
+    buffer
+}
+
 pub use veylvik_editor::host::{Host, Pick, Picked};
 pub use veylvik_editor::ClipSource;
 pub use veylvik_editor;

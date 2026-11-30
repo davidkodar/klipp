@@ -11,7 +11,7 @@ use veylvik_document::{Command, Composition, Document};
 /// the step; an error, and the composition as it was, when Veylvik
 /// refuses them.
 pub fn apply(bytes: &[u8], commands: &[Command]) -> Result<(Arc<[u8]>, String), String> {
-    let before: Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let before: Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     let label = veylvik_document::describe::step(commands, &before);
     let mut doc = Document::new(before).map_err(|e| e.to_string())?;
     doc.apply(0, commands).map_err(|e| e.to_string())?;
@@ -32,7 +32,7 @@ pub struct Published {
 /// The settings the composition in `bytes` shows on Edit, in its order:
 /// its own, then its groups' controls.
 pub fn published(bytes: &[u8]) -> Result<Vec<Published>, String> {
-    let doc: Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let doc: Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     Ok(published_in(&doc))
 }
 
@@ -50,7 +50,7 @@ fn published_in(doc: &Composition) -> Vec<Published> {
 /// label on Edit) given its value, all as one step; an error naming the
 /// first label it doesn't show, or what Veylvik refused.
 pub fn set_by_label(bytes: &[u8], set: &[(String, serde_json::Value)]) -> Result<(Arc<[u8]>, String), String> {
-    let doc: Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let doc: Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     let shown = published_in(&doc);
     let commands = set
         .iter()

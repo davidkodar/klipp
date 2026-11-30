@@ -163,7 +163,7 @@ impl KlippDisplay {
         }
         let mut state = self.gpu.lock().unwrap_or_else(|e| e.into_inner());
         if matches!(*state, GpuState::Untried) {
-            *state = match Gpu::new(device, self.working, self.lut.as_deref()) {
+            *state = match Gpu::new(device, queue, self.working, self.lut.as_deref()) {
                 Some(g) => GpuState::Ready(Box::new(g)),
                 None => {
                     tracing::warn!("the Veylvik page's view: Klipp's GPU encode is unavailable, encoding on the CPU");
@@ -182,7 +182,7 @@ impl KlippDisplay {
 }
 
 impl Gpu {
-    fn new(device: &wgpu::Device, working: WorkingColorspace, lut: Option<&LutData>) -> Option<Self> {
+    fn new(device: &wgpu::Device, queue: &wgpu::Queue, working: WorkingColorspace, lut: Option<&LutData>) -> Option<Self> {
         let effects = GpuEffectsPipeline::new()?;
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("veylvik page view in"), source: wgpu::ShaderSource::Wgsl(include_str!("display_in.wgsl").into()) });
         let storage = |binding, read_only| wgpu::BindGroupLayoutEntry {
@@ -221,7 +221,7 @@ impl Gpu {
         let finish = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some("veylvik page view out"), layout: Some(&finish_pipeline_layout), module: &finish_module, entry_point: Some("main"), compilation_options: Default::default(), cache: None });
         let finish_params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("veylvik page view out"), size: std::mem::size_of::<FinishParams>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let table: &[f32] = lut.filter(|l| l.size >= 2).map_or(&[0.0], |l| &l.data);
-        let lut_buffer = wgpu::util::DeviceExt::create_buffer_init(device, &wgpu::util::BufferInitDescriptor { label: Some("veylvik page view LUT"), contents: bytemuck::cast_slice(table), usage: wgpu::BufferUsages::STORAGE });
+        let lut_buffer = crate::buffer_with(device, queue, "veylvik page view LUT", bytemuck::cast_slice(table), wgpu::BufferUsages::STORAGE);
         let lut_size = lut.filter(|l| l.size >= 2).map_or(0, |l| l.size as u32);
         Some(Self { effects, prepare, layout, params, straight: None, tables, finish, finish_layout, finish_params, lut: lut_buffer, lut_size, bytes: None })
     }

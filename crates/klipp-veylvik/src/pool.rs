@@ -35,7 +35,7 @@ pub fn pool_keys(composition: &Composition) -> BTreeSet<String> {
 /// fitted to the frame, merged over the output. `file` is its file, kept
 /// beside the key.
 pub fn with_media(bytes: &[u8], id: MediaId, label: &str, file: &std::path::Path) -> Result<Arc<[u8]>, String> {
-    let mut c: Composition = serde_json::from_slice(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
+    let mut c: Composition = crate::read_composition(bytes).map_err(|e| format!("the composition can't be read: {e}"))?;
     let footage = Node::new(
         label,
         Operation::Footage(veylvik_document::nodes::Footage {
