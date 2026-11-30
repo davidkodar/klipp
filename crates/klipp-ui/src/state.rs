@@ -1831,9 +1831,8 @@ pub struct AppState {
     // Phase 4: Clipboard
     pub clipboard: Option<ClipboardContent>,
     /// Text for the system clipboard, set when clips are copied or cut
-    /// and handed to the window on the next frame. The window layer
-    /// reports Ctrl+V only when that clipboard holds text, so with it
-    /// empty a paste of copied clips did nothing.
+    /// and handed to the window on the next frame, so a paste elsewhere
+    /// shows what was copied rather than whatever was there before.
     pub system_clipboard_text: Option<String>,
     /// Attributes clipboard for Paste Attributes (Ctrl+Shift+V).
     pub attributes_clipboard: Option<AttributesClipboard>,

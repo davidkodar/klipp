@@ -332,6 +332,10 @@ winit = { path = "vendor/winit" }
 # vendor/smithay-clipboard/KLIPP-PATCH.md). Mutter sends a client's drags and
 # its clipboard to one data device, the newest, which is the clipboard's.
 smithay-clipboard = { path = "vendor/smithay-clipboard" }
+# egui-winit 0.34.1 sending Ctrl+V as a key when the clipboard holds no text
+# (see vendor/egui-winit/KLIPP-PATCH.md). Upstream sent nothing then, so
+# pasting clips or attributes did nothing until some text had been copied.
+egui-winit = { path = "vendor/egui-winit" }
 # livi 0.7.5 and lilv 0.2.4 with their C strings typed `c_char` rather than
 # `i8` (see vendor/livi/KLIPP-PATCH.md, vendor/lilv/KLIPP-PATCH.md).
 # Upstream's `i8` is `c_char` only on x86, so the LV2 host would not build
