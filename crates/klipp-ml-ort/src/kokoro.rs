@@ -48,9 +48,11 @@ mod real {
                 .map_err(|e| format!("set optimisation: {e}"))?
                 .with_intra_threads(crate::ppocr::SESSION_THREADS)
                 .map_err(|e| format!("set threads: {e}"))?;
-            // On the GPU where it loads, what it got recorded (#2250).
+            // On the CPU: with ONNX Runtime's CUDA provider this q8f16
+            // model speaks silence, and longer than the words. 82M
+            // parameters speak faster than real time on the CPU anyway.
             let name = model.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            builder = crate::provider::on_device(builder, klipp_ml::DevicePreference::GpuPreferCpu, &name)?;
+            builder = crate::provider::on_device(builder, klipp_ml::DevicePreference::Cpu, &name)?;
             let session = builder.commit_from_file(model).map_err(|e| format!("load {}: {e}", model.display()))?;
             Ok(Self { session })
         }

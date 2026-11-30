@@ -232,7 +232,18 @@ pub(super) fn speak(text: &str, voice: &str, speed: Option<f32>, pause_secs: Opt
         return Err("there is nothing in the words to say".into());
     }
     let samples = run(&model, &style_bytes, &pieces, speed.unwrap_or(1.0), pause_secs.unwrap_or(0.0))?;
+    refuse_silence(&samples)?;
     write_wav(out, &samples, SAMPLE_RATE)
+}
+
+/// A take that is silence throughout is a failed run, not a take: it is
+/// refused rather than placed on the timeline as a clip that says nothing.
+fn refuse_silence(samples: &[f32]) -> Result<(), String> {
+    // -60 dBFS: well under any spoken word, well over a run's zeros.
+    if samples.iter().all(|s| s.abs() < 0.001) {
+        return Err("the Kokoro voice came out silent, so no take was made; a Piper voice still works".into());
+    }
+    Ok(())
 }
 
 /// The rate Kokoro speaks at.
@@ -286,6 +297,15 @@ fn write_wav(path: &Path, samples: &[f32], rate: u32) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_silent_take_is_refused_and_a_spoken_one_kept() {
+        assert!(refuse_silence(&vec![0.0; 24_000]).is_err(), "all zeros");
+        assert!(refuse_silence(&vec![0.0004; 24_000]).is_err(), "under -60 dBFS");
+        let mut spoken = vec![0.0; 24_000];
+        spoken[12_000] = 0.3;
+        assert!(refuse_silence(&spoken).is_ok());
+    }
 
     /// espeak-ng 1.52's en-us IPA for "Some walks you plan. Others plan
     /// you." (tie `^`), and what upstream's fallback makes of it: `ɚ` is
