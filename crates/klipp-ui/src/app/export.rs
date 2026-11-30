@@ -3829,6 +3829,17 @@ impl KlippApp {
             match event {
                 klipp_export::RenderQueueEvent::Complete { id, output_path } => {
                     tracing::info!("Render job {} complete: {}", id, output_path.display());
+                    // A composition Veylvik couldn't draw went out as its
+                    // plain media: said, not left for the viewer to find.
+                    if let Some(note) = crate::panels::viewer::failing_note(&klipp_veylvik::failing()) {
+                        tracing::warn!("{} exported with {note}", output_path.display());
+                        self.state.toast.show(format!("Exported, but: {note}. Free GPU memory and export again."));
+                        // Kept on the job's row in the Render Queue, and in
+                        // what export_status reports, after the toast goes.
+                        if let Some(job) = self.state.render_queue.jobs.iter_mut().find(|j| j.id == id) {
+                            job.error = Some(format!("{note} in this file"));
+                        }
+                    }
                     // The credits of what it played, beside the file, now
                     // that there is one (#1604).
                     let heard = self.state.render_queue.jobs.iter().find(|j| j.id == id).map(|j| j.heard_media.clone()).unwrap_or_default();

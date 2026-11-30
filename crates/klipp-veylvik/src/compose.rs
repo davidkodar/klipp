@@ -586,6 +586,7 @@ impl Compositor {
         let out = Arc::new(out);
         live.spare = Some(Arc::clone(&out));
         self.composed.fetch_add(1, Ordering::Relaxed);
+        drawn(id);
         Ok(SourceFrame { pixels: SourcePixels::Gpu(out), width: w, height: h, pts: frame.pts })
     }
 
@@ -799,9 +800,30 @@ impl Compositor {
     }
 
     fn tell_once(&self, id: CompositionId, why: &str) {
+        FAILING.lock().unwrap_or_else(|e| e.into_inner()).insert(id, why.to_string());
         if self.state().told.insert(id) {
             tracing::warn!("a clip's Veylvik composition {id} is shown as its media: {why}");
         }
+    }
+}
+
+/// Compositions that could not be drawn the last time they were asked,
+/// and why: their clips show their media in their place. One drawn again
+/// leaves.
+static FAILING: Mutex<BTreeMap<CompositionId, String>> = Mutex::new(BTreeMap::new());
+
+/// The compositions shown as their media because Veylvik could not draw
+/// them, with why: the viewer and the export say so rather than show the
+/// plain media as if it were the composition.
+pub fn failing() -> Vec<(CompositionId, String)> {
+    FAILING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(k, v)| (*k, v.clone())).collect()
+}
+
+/// `id` was drawn: it is no longer failing.
+fn drawn(id: CompositionId) {
+    let mut f = FAILING.lock().unwrap_or_else(|e| e.into_inner());
+    if !f.is_empty() {
+        f.remove(&id);
     }
 }
 
@@ -1345,6 +1367,15 @@ impl FrameSource for CompositionSource<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failing_composition_is_listed_until_it_is_drawn_again() {
+        let id = CompositionId::new();
+        FAILING.lock().unwrap().insert(id, "Out of Memory".into());
+        assert!(failing().iter().any(|(f, why)| *f == id && why == "Out of Memory"));
+        drawn(id);
+        assert!(!failing().iter().any(|(f, _)| *f == id), "drawn again: not failing");
+    }
 
     fn parts(t: Time) -> (i64, u32) {
         (t.ticks, t.rate)
