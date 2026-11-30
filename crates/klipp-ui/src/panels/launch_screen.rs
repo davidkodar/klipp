@@ -1800,7 +1800,7 @@ impl LaunchScreen {
             ui.painter().text(
                 thumb_rect.center(),
                 egui::Align2::CENTER_CENTER,
-                "Empty project",
+                no_poster_words(rp),
                 egui::FontId::proportional(12.0),
                 theme.text_dim,
             );
@@ -2273,6 +2273,19 @@ fn build_meta_string(rp: &RecentProject) -> String {
         parts.push(format_size_compact(size));
     }
     parts.join(" \u{00B7} ")
+}
+
+/// What a card with no poster says. A poster is made in this profile's
+/// cache when a project is opened here, so one copied or synced in from
+/// elsewhere has none yet: with clips on its timeline it is not empty, and
+/// saying so (as it did for a 115-clip project) was wrong.
+fn no_poster_words(rp: &RecentProject) -> &'static str {
+    // Unknown (a card found in a folder, its project not read) is not
+    // empty either: only a project known to hold no clip is.
+    match rp.clip_count {
+        Some(0) => "Empty project",
+        _ => "Open it for a preview",
+    }
 }
 
 /// "2 sequences · 14 clips · 4 tracks": what the project holds.
@@ -3072,5 +3085,20 @@ mod tests {
         let (_, shapes) = frame(&ctx, &mut screen, &recent, None, Vec::new());
         at(&shapes, "\u{2022} Cards fit their content");
         at(&shapes, "\u{2022} The sidebar shows posters");
+    }
+}
+
+#[cfg(test)]
+mod no_poster_tests {
+    use super::*;
+
+    #[test]
+    fn a_project_with_clips_and_no_poster_is_not_called_empty() {
+        let mut rp = RecentProject::from_path("/v/Copied.klipp".into());
+        assert_eq!(no_poster_words(&rp), "Open it for a preview", "not known: not called empty (a card found in a folder)");
+        rp.clip_count = Some(0);
+        assert_eq!(no_poster_words(&rp), "Empty project");
+        rp.clip_count = Some(115);
+        assert_eq!(no_poster_words(&rp), "Open it for a preview");
     }
 }
