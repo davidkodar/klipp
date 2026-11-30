@@ -1079,9 +1079,13 @@ exist until the plan runs.
 - `remove_grade_group {group}`: end a group and leave its clips' own
   grades in place.
 - `zoom {clip_id, from?, to, x?, y?}`: animate a zoom over the clip,
-  from one scale to another (1 as shot, up to 4). `x,y` can move the
-  focus toward a frame point (-1 to 1), for a Ken Burns move on a
-  still. It renders on the GPU.
+  from one scale to another (1 as shot, up to 4). `x,y` (-1 to 1, the
+  frame's centre 0,0, its right and bottom edges 1) is the point that
+  stays put on screen as it scales, not one moved to the centre: 1,1
+  zooms into the bottom-right corner. To fill the frame with a region
+  whose left edge is L pixels in, at scale s, give x = 2L/(W(1-1/s)) - 1
+  (and the same for y). For a Ken Burns move on a still. It renders on
+  the GPU.
 - `pan {clip_id, keys:[{secs, scale?, x?, y?, ease?}]}`: animate a crop through
   poses in the clip's own seconds. `scale` is 1 to 4, centred on frame
   point `x,y` from 0 to 1; Klipp eases between poses without crossing

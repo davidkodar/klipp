@@ -881,7 +881,7 @@ fn paste_source(
     match action {
         A::Paste => clipboard.cloned().map(Some).ok_or_else(|| "nothing is copied".into()),
         A::CopyFrom(from) => {
-            let (t, c) = seq.find_clip(from).ok_or("the clip to copy from is no longer on the timeline")?;
+            let (t, c) = seq.find_clip(from).ok_or("the clip to copy from isn't on the open sequence: copy between clips of one sequence, or open the one that holds it and copy (clip menu > Veylvik > Copy Composition)")?;
             let id = seq.tracks[t].clips[c].composition.ok_or("the clip to copy from has no composition")?;
             let bytes = compositions.get(&id).cloned().ok_or("the project doesn't hold that clip's composition")?;
             Ok(Some((id, bytes)))

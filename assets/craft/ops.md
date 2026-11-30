@@ -70,7 +70,7 @@ camera {keys: [{secs?, x?, y?, zoom?, roll_deg?, ease?}]} — move the whole seq
 
 reframe {clip_id, scale?, x?, y?} — punch in and reposition a picture: scale zooms (1 as shot, up to 4), x and y pan -1..1. Salvage a wide or badly-framed shot, or set a slow push; it sits before other effects.
 
-zoom {clip_id, from?, to, x?, y?, ease?} — an ANIMATED zoom over the clip: scale from→to (1 as shot, up to 4), a push-in or pull-out, optionally moving toward x,y (-1..1) for a Ken Burns move; ease is linear when left out, so a drift keeps its speed. Renders on the GPU; motion on a still shot.
+zoom {clip_id, from?, to, x?, y?, ease?} — an ANIMATED zoom over the clip: scale from→to (1 as shot, up to 4), a push-in or pull-out, holding the frame point x,y (-1..1, centre 0,0) in place as it scales, so 1,1 zooms into the bottom-right corner, for a Ken Burns move; ease is linear when left out, so a drift keeps its speed. Renders on the GPU; motion on a still shot.
 
 pan {clip_id, keys: [{secs, scale?, x?, y?, ease?}]} — an animated crop through poses in the clip's own seconds: scale (1-4) centred on frame point x,y (0..1, as the beat sheet's spots and screen text give them); eases between (in_out when left out), never past the edge. On a picture composed as a card (smaller than the frame, moved, or cropped) it pans inside the card: the card keeps its place and size, and x,y are points across the card; it keys the clip's crop, adding one when there is none. A card that moves is refused: compose it with one pose, pan, then compose again, which moves the card and keeps the pan inside it.
 

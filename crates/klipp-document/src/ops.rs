@@ -11148,7 +11148,7 @@ fn zoom(seq: &Sequence, pool: &MediaPool, i: usize, ti: usize, clip: &Clip, (fro
         }
     }
     let edit = on_recipe(i, seq, clip, recipes, if push { "Zoom and push" } else { "Zoom" }, &controls)?;
-    let push = if push { format!(", push to {x:.2},{y:.2}") } else { String::new() };
+    let push = if push { format!(", held at {x:.2},{y:.2}") } else { String::new() };
     let what = format!("zoom {}: {from:.2}\u{2192}{to:.2}{push}", clip_name(seq, pool, clip));
     Ok((what, EditCommand::PictureEdit { clip_id: clip.id, description: "Zoom", edit: Box::new(edit) }, vec![clip.id]))
 }
@@ -12698,9 +12698,9 @@ fn transition_fits(seq: &Sequence, pool: &MediaPool, fps: Fps, i: usize, a: &Cli
     // no footage past it.
     let holds = kind == klipp_core::TransitionKind::SmoothCut;
     if !holds && (!a_room || !b_room) {
-        let who = if !a_room { clip_name(seq, pool, a) } else { clip_name(seq, pool, b) };
+        let who = if !a_room { format!("{} (before the cut) has no footage after its end", clip_name(seq, pool, a)) } else { format!("{} (after the cut) has no footage before its start", clip_name(seq, pool, b)) };
         let secs = dur.to_secs_f64();
-        return Err(refuse(i, format!("{who} has no footage beyond the cut to make the {secs:.2} s overlap"), "shorten the transition, or trim the clip so there is a handle"));
+        return Err(refuse(i, format!("{who} to make the {secs:.2} s overlap"), "shorten the transition, or trim the clip so there is a handle"));
     }
     if dur >= a.timeline_out - a.timeline_in || dur >= b.timeline_out - b.timeline_in {
         return Err(refuse(i, "the transition is as long as one of its clips", "shorten it, or lengthen the clips"));
@@ -20138,7 +20138,7 @@ mod tests {
         assert!(none.steps[0].what.contains("neither clip has framing analysis"), "{}", none.steps[0].what);
         // Another transition there still wants the handle.
         let dissolve = [Op::Transition { clip_id: ClipRef::Id(a), kind: "cross_dissolve".into(), secs: 0.32, remove: false, pieces: None, color: None }];
-        assert!(resolve(&seq, &pool, &dissolve).unwrap_err().why.contains("no footage beyond the cut"));
+        assert!(resolve(&seq, &pool, &dissolve).unwrap_err().why.contains("to make the"));
     }
 
     /// #2483: a still is the same picture at any time, so a dissolve or a
@@ -20170,7 +20170,7 @@ mod tests {
         seq.tracks = vec![track(f1, f2)];
         let a = seq.tracks[0].clips[0].id;
         let op = [Op::Transition { clip_id: ClipRef::Id(a), kind: "cross_dissolve".into(), secs: 1.0, remove: false, pieces: None, color: None }];
-        assert!(resolve(&seq, &pool, &op).unwrap_err().why.contains("no footage beyond the cut"));
+        assert!(resolve(&seq, &pool, &op).unwrap_err().why.contains("to make the"));
     }
 
     #[test]
@@ -20193,7 +20193,7 @@ mod tests {
         seq.tracks[1].transitions.push(tr);
         // Ending it at the cut needs a head the clip has not got.
         let err = reshape_transition(&seq, &pool, 1, tr.id, tc(0.4), TransitionAlignment::EndAtCut).unwrap_err();
-        assert!(err.why.contains("no footage beyond the cut"), "{err}");
+        assert!(err.why.contains("to make the"), "{err}");
         // As long as a clip: refused.
         let err = reshape_transition(&seq, &pool, 1, tr.id, tc(4.0), TransitionAlignment::StartAtCut).unwrap_err();
         assert!(err.why.contains("as long as one of its clips"), "{err}");
@@ -20295,7 +20295,7 @@ mod tests {
         ab.source_out = tc(4.0);
         let sound_a = seq.tracks[1].clips[0].id;
         let err = resolve(&seq, &pool, &[Op::Transition { clip_id: ClipRef::Id(sound_a), kind: "crossfade".into(), secs: 0.4, remove: false, pieces: None, color: None }]).unwrap_err();
-        assert!(err.why.contains("no footage beyond the cut"), "{err}");
+        assert!(err.why.contains("(after the cut) has no footage before its start"), "the side that lacks it, said: {err}");
         // The picture still dissolves, its sound dipped as before.
         let plan = resolve(&seq, &pool, &[Op::Transition { clip_id: ClipRef::Id(a), kind: "dissolve".into(), secs: 0.4, remove: false, pieces: None, color: None }]).unwrap();
         assert!(matches!(plan.steps[0].edit, EditCommand::AddTransition { track_index: 0, .. }), "{:?}", plan.steps[0].edit);

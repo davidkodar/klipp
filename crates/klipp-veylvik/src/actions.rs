@@ -20,7 +20,7 @@ pub fn refusal(action: A, seq: &Sequence, compositions: &Compositions, copied: b
     match action {
         A::Paste if !copied => Some("nothing is copied".into()),
         A::CopyFrom(from) => {
-            let Some((t, c)) = seq.find_clip(from) else { return Some("the clip to copy from is no longer on the timeline".into()) };
+            let Some((t, c)) = seq.find_clip(from) else { return Some("the clip to copy from isn't on the open sequence: copy between clips of one sequence, or open the one that holds it and copy (clip menu > Veylvik > Copy Composition)".into()) };
             match seq.tracks[t].clips[c].composition {
                 None => Some("the clip to copy from has no Veylvik composition".into()),
                 Some(id) if !compositions.contains_key(&id) => Some("the project doesn't hold that clip's composition".into()),
