@@ -2,12 +2,69 @@
 
 use super::*;
 
+/// The window's own textures a GPU error named invalid, sent again in full
+/// (a whole image makes egui-wgpu create a new texture and bind group):
+/// the font atlas by its fonts set again, any other by a clear pixel until
+/// its owner sets it again. Without this, a texture made while the card was
+/// out of memory failed every frame that drew it, and the window never
+/// changed again (seen 11-30, not even after the memory was free).
+fn repair_ui_textures(ctx: &egui::Context, broken: &[u64]) {
+    for &id in broken {
+        if id == 0 {
+            // The same fonts set again are no change to egui, and nothing
+            // is sent: an unused family put in, or taken out again, makes
+            // them differ, so the fonts are made again and the atlas sent
+            // whole.
+            let mut fonts = ctx.fonts(|f| f.definitions().clone());
+            let mark = egui::FontFamily::Name("klipp-atlas-again".into());
+            if fonts.families.remove(&mark).is_none() {
+                fonts.families.insert(mark, Vec::new());
+            }
+            ctx.set_fonts(fonts);
+        } else {
+            let id = egui::TextureId::Managed(id);
+            let textures = ctx.tex_manager();
+            let mut textures = textures.write();
+            if textures.meta(id).is_some() {
+                textures.set(id, egui::epaint::ImageDelta::full(egui::ColorImage::new([1, 1], vec![egui::Color32::TRANSPARENT]), egui::TextureOptions::LINEAR));
+            }
+        }
+    }
+    if !broken.is_empty() {
+        tracing::warn!("the window's textures {broken:?} sent again after a GPU error");
+        ctx.request_repaint();
+    }
+}
+
+#[cfg(test)]
+mod repair_tests {
+    /// A broken font atlas (texture 0) and another texture are sent again
+    /// whole: a full image, which makes egui-wgpu create a new texture and
+    /// bind group in place of the invalid ones.
+    #[test]
+    fn a_broken_texture_is_sent_again_whole() {
+        let ctx = egui::Context::default();
+        let run = |ctx: &egui::Context| ctx.run_ui(egui::RawInput::default(), |ui| { ui.label("Klipp"); }).textures_delta;
+        let _ = run(&ctx);
+        let other = ctx.load_texture("thumb", egui::ColorImage::new([4, 4], vec![egui::Color32::RED; 16]), egui::TextureOptions::LINEAR);
+        let _ = run(&ctx);
+        assert!(run(&ctx).set.is_empty(), "nothing to send once settled");
+        let egui::TextureId::Managed(n) = other.id() else { unreachable!() };
+        super::repair_ui_textures(&ctx, &[0, n]);
+        let sent = run(&ctx).set;
+        for id in [egui::TextureId::Managed(0), other.id()] {
+            assert!(sent.iter().any(|(i, d)| *i == id && d.pos.is_none()), "{id:?} sent whole: {:?}", sent.iter().map(|(i, d)| (*i, d.pos)).collect::<Vec<_>>());
+        }
+    }
+}
+
 impl KlippApp {
     /// Housekeeping at the top of a frame: a workspace switch settled, the
     /// clipboard, the deferred texture drops, the GPU viewer texture, AI
     /// tools, interaction and the heartbeat, system audio, dropped files and
     /// the popup state.
     pub(super) fn begin_frame(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        repair_ui_textures(ctx, &klipp_effects::gpu_context::take_broken_ui_textures());
         if self.state.active_workspace == crate::state::Workspace::Veylvik {
             self.veylvik_tab.pace();
         }
