@@ -379,6 +379,32 @@ static SHARED_FROM_UI: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 /// lands in klipp-debug.log immediately before any downstream abort.
 /// Validation errors seen on the device this session, and how many are
 /// put up with before GPU effects are switched off.
+/// The window's own textures (egui's, by their managed id) a GPU error
+/// named invalid: made while the card was out of memory, every frame that
+/// draws them then fails whole, and the window shows the same picture for
+/// good. The window sends each again in full ([`take_broken_ui_textures`]).
+static BROKEN_UI_TEXTURES: std::sync::Mutex<std::collections::BTreeSet<u64>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// The managed egui texture ids an error's text names (`egui_texid_Managed(N)`).
+pub fn ui_textures_named(text: &str) -> Vec<u64> {
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("egui_texid_Managed(") {
+        rest = &rest[at + "egui_texid_Managed(".len()..];
+        if let Some(n) = rest.split(')').next().and_then(|n| n.parse().ok()) {
+            if !ids.contains(&n) {
+                ids.push(n);
+            }
+        }
+    }
+    ids
+}
+
+/// The window's textures named broken since the last call.
+pub fn take_broken_ui_textures() -> Vec<u64> {
+    std::mem::take(&mut *BROKEN_UI_TEXTURES.lock().unwrap_or_else(|e| e.into_inner())).into_iter().collect()
+}
+
 static VALIDATION_ERRORS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const VALIDATION_ERRORS_TOLERATED: u64 = 32;
 
@@ -516,6 +542,15 @@ fn register_device_callbacks(
             let internal = matches!(err, wgpu::Error::Internal { .. });
             let out_of_memory = matches!(err, wgpu::Error::OutOfMemory { .. });
             let text = err.to_string();
+            // The window's own textures named in it: the window makes them
+            // again. Their errors are the out-of-memory's doing, not a run
+            // of faults to switch GPU effects off for.
+            let broken_ui = ui_textures_named(&format!("{err:?}"));
+            if !broken_ui.is_empty() {
+                BROKEN_UI_TEXTURES.lock().unwrap_or_else(|e| e.into_inner()).extend(broken_ui);
+                tracing::warn!("WGPU_UNCAPTURED: the window's own textures are invalid (made while out of GPU memory); they are sent again");
+                return;
+            }
             let verdict = if internal { Verdict::Lost } else { tally.lock().unwrap_or_else(|e| e.into_inner()).on_error(out_of_memory, &text, std::time::Instant::now()) };
             if !out_of_memory && !internal {
                 VALIDATION_ERRORS.fetch_add(1, Ordering::SeqCst);
@@ -550,6 +585,17 @@ fn register_device_callbacks(
     device_lost
 }
 
+
+#[cfg(test)]
+mod ui_texture_tests {
+    #[test]
+    fn the_windows_broken_textures_are_read_from_an_errors_text() {
+        let text = "Validation Error\n\nCaused by:\n  In a set_bind_group command\n    BindGroup with 'egui_texid_Managed(0)' label is invalid\n  label: \"egui_texid_Managed(0)\", egui_texid_Managed(17)";
+        assert_eq!(super::ui_textures_named(text), vec![0, 17]);
+        assert!(super::ui_textures_named("BindGroup with 'chain_params' label is invalid").is_empty());
+        assert!(super::ui_textures_named("egui_texid_User(3)").is_empty(), "a user texture is the app's own to make again");
+    }
+}
 
 #[cfg(test)]
 mod tests {
