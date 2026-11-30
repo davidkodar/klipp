@@ -56,9 +56,19 @@ const LIVE_MAX: usize = 16;
 /// before it shows the media and says why.
 const PREPARE_WAIT: Duration = Duration::from_secs(300);
 
+/// The least time between two starts of a failed renderer.
+const RENEW_EVERY: Duration = Duration::from_secs(5);
+
 /// Veylvik's renderer on Klipp's device, and the compositions it shows.
 pub struct Compositor {
-    renderer: Arc<Renderer>,
+    /// Swapped for a new one when it fails on the GPU ([`Self::renderer`]).
+    renderer: Mutex<Arc<Renderer>>,
+    adapter: wgpu::AdapterInfo,
+    /// How many times the renderer was started again after a GPU failure.
+    renewals: AtomicU64,
+    /// When it was last started again: a GPU still out of memory is not
+    /// tried more than once every [`RENEW_EVERY`].
+    renewed_at: Mutex<Option<Instant>>,
     device: Arc<wgpu::Device>,
     queue: Arc<wgpu::Queue>,
     state: Mutex<State>,
@@ -69,6 +79,13 @@ pub struct Compositor {
     /// the media in its place.
     composed: AtomicU64,
     bridge: OnceLock<Bridge>,
+}
+
+/// Whether a failed renderer is started again now, last started `last`:
+/// at once the first time, then not more than once every [`RENEW_EVERY`],
+/// so a GPU still out of memory isn't asked for a renderer every frame.
+fn time_to_renew(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|t| now.saturating_duration_since(t) >= RENEW_EVERY)
 }
 
 /// Klipp's sRGB bytes to linear floats on the device (`srgb8_to_linear.wgsl`).
@@ -297,7 +314,25 @@ pub fn preparing() -> bool {
 impl Compositor {
     /// Veylvik's renderer on `device`.
     pub fn new(device: Arc<wgpu::Device>, queue: Arc<wgpu::Queue>, adapter: wgpu::AdapterInfo) -> Result<Self, String> {
-        let mut renderer = Renderer::from_device((*device).clone(), (*queue).clone(), adapter).map_err(|e| e.to_string())?;
+        let renderer = Self::start(&device, &queue, &adapter)?;
+        Ok(Self {
+            renderer: Mutex::new(Arc::new(renderer)),
+            adapter,
+            renewals: AtomicU64::new(0),
+            renewed_at: Mutex::new(None),
+            device,
+            queue,
+            state: Mutex::new(State::default()),
+            prepared: Condvar::new(),
+            renders: Default::default(),
+            composed: Default::default(),
+            bridge: OnceLock::new(),
+        })
+    }
+
+    /// A renderer on Klipp's device, set up as Veylvik's editor sets its own.
+    fn start(device: &wgpu::Device, queue: &wgpu::Queue, adapter: &wgpu::AdapterInfo) -> Result<Renderer, String> {
+        let mut renderer = Renderer::from_device(device.clone(), queue.clone(), adapter.clone()).map_err(|e| e.to_string())?;
         // Veylvik's own limits, as its editor sets them: half the card's
         // memory at most for its buffers, a quarter of that for finished
         // pictures and for drawn shapes. The Veylvik tab draws with this
@@ -315,7 +350,7 @@ impl Compositor {
                 Err(e) => tracing::warn!("Veylvik's compiled programs not kept between runs: {e}"),
             }
         }
-        Ok(Self { renderer: Arc::new(renderer), device, queue, state: Mutex::new(State::default()), prepared: Condvar::new(), renders: Default::default(), composed: Default::default(), bridge: OnceLock::new() })
+        Ok(renderer)
     }
 
     /// The one compositor of this process, on Klipp's shared GPU context:
@@ -345,8 +380,40 @@ impl Compositor {
 
     /// The renderer, for the Veylvik tab's editor to draw with: one budget
     /// and one set of caches for every composition in the process.
+    /// After a GPU failure (out of memory, say) Veylvik's renderer refuses
+    /// all work; this starts a new one in its place, so compositions show
+    /// again once the GPU has room, without a restart of Klipp.
     pub fn renderer(&self) -> Arc<Renderer> {
-        Arc::clone(&self.renderer)
+        let mut held = self.renderer.lock().unwrap_or_else(|e| e.into_inner());
+        if held.device_failed() {
+            let mut at = self.renewed_at.lock().unwrap_or_else(|e| e.into_inner());
+            if time_to_renew(*at, Instant::now()) {
+                *at = Some(Instant::now());
+                match Self::start(&self.device, &self.queue, &self.adapter) {
+                    Ok(fresh) => {
+                        *held = Arc::new(fresh);
+                        self.renewals.fetch_add(1, Ordering::Release);
+                        // Every clip source was made on the failed one, and
+                        // a failure it gave is not a failure of the new one.
+                        let mut state = self.state();
+                        state.live.clear();
+                        state.order.clear();
+                        state.told.clear();
+                        drop(state);
+                        REVISION.fetch_add(1, Ordering::Release);
+                        tracing::warn!("Veylvik's renderer failed on the GPU and was started again");
+                    }
+                    Err(why) => tracing::warn!("Veylvik's renderer failed on the GPU and could not start again yet: {why}"),
+                }
+            }
+        }
+        Arc::clone(&held)
+    }
+
+    /// How many times the renderer was started again after a GPU failure:
+    /// an editor drawing with an older one makes a new one.
+    pub fn renewals(&self) -> u64 {
+        self.renewals.load(Ordering::Acquire)
     }
 
     /// Pictures asked of Veylvik so far, rendered or failed.
@@ -494,6 +561,8 @@ impl Compositor {
     fn render(self: &Arc<Self>, ask: Ask<'_>) -> Result<SourceFrame, Declined> {
         let Ask { clip, id, secs, fps, frame, size, working, live, frames, neighbours, below, scene } = ask;
         self.renders.fetch_add(1, Ordering::Relaxed);
+        // A renderer that failed on the GPU is started again first.
+        drop(self.renderer());
         let footage = self.on_gpu(frame)?;
         let reads_below = reads_below(id).then_some(size);
         // Nothing below (the clip is the lowest), or not at the render's
@@ -695,7 +764,7 @@ impl Compositor {
         // Its assets in its folder in the project; a project never saved
         // has none yet, and an empty folder of the session's own stands in.
         let assets = assets.unwrap_or_else(no_assets);
-        let source = ClipSource::new(Arc::clone(&self.renderer), composition, assets, Some(host as Arc<dyn crate::Host>)).map_err(|e| e.to_string())?;
+        let source = ClipSource::new(self.renderer(), composition, assets, Some(host as Arc<dyn crate::Host>)).map_err(|e| e.to_string())?;
         Ok(Live { source, current, fps, reach: Reach::Frame, spare: None, pool, clips })
     }
 
@@ -1367,6 +1436,15 @@ impl FrameSource for CompositionSource<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_renderer_is_started_again_at_once_then_not_every_frame() {
+        let now = Instant::now();
+        assert!(time_to_renew(None, now), "the first failure: at once");
+        assert!(!time_to_renew(Some(now), now + Duration::from_millis(16)), "not the next frame");
+        assert!(!time_to_renew(Some(now), now + RENEW_EVERY - Duration::from_millis(1)));
+        assert!(time_to_renew(Some(now), now + RENEW_EVERY), "again after the wait");
+    }
 
     #[test]
     fn a_failing_composition_is_listed_until_it_is_drawn_again() {

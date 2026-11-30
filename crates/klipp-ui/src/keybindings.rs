@@ -87,6 +87,8 @@ impl KeyCombo {
     /// Alt held or not, into Cut, Copy and Paste events and sends no key
     /// press for them, so those combos are matched on the event: read as
     /// key presses, Copy, Paste and Copy/Paste Attributes never fired.
+    /// Ctrl+V with no text on the clipboard comes as the key press instead
+    /// (vendor/egui-winit/KLIPP-PATCH.md), matched the usual way.
     fn clipboard_event_pressed(&self, key: egui::Key, input: &egui::InputState) -> bool {
         use egui::Key as K;
         self.ctrl
@@ -1596,6 +1598,20 @@ mod clipboard_events {
         assert!(!KeyCombo::parse("Ctrl+C").unwrap().is_pressed(&i));
         assert!(!KeyCombo::parse("Ctrl+Shift+V").unwrap().is_pressed(&i));
         assert!(!KeyCombo::parse("C").unwrap().is_pressed(&input(Default::default(), egui::Event::Copy)));
+    }
+
+    /// With no text on the clipboard the window layer sends Ctrl+V as a key
+    /// press (vendor/egui-winit/KLIPP-PATCH.md): pasting clips and Paste
+    /// Attributes fire from it too.
+    #[test]
+    fn ctrl_v_with_nothing_on_the_clipboard_fires_from_the_key() {
+        let key = |modifiers| {
+            input(modifiers, egui::Event::Key { key: egui::Key::V, physical_key: Some(egui::Key::V), pressed: true, repeat: false, modifiers })
+        };
+        assert!(KeyCombo::parse("Ctrl+V").unwrap().is_pressed(&key(CTRL)));
+        assert!(KeyCombo::parse("Ctrl+Shift+V").unwrap().is_pressed(&key(CTRL_SHIFT)));
+        assert!(!KeyCombo::parse("Ctrl+V").unwrap().is_pressed(&key(CTRL_SHIFT)));
+        assert_eq!(key_event_to_combo(&key(CTRL_SHIFT)), KeyCombo::parse("Ctrl+Shift+V"), "the shortcut editor records it");
     }
 }
 
