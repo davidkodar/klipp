@@ -104,6 +104,9 @@ pub fn sample(voice: &str) -> Option<&'static [u8]> {
         "af_heart" => include_bytes!("../../../../assets/narration-samples/af_heart.mp3"),
         "af_bella" => include_bytes!("../../../../assets/narration-samples/af_bella.mp3"),
         "af_nicole" => include_bytes!("../../../../assets/narration-samples/af_nicole.mp3"),
+        "af_sarah" => include_bytes!("../../../../assets/narration-samples/af_sarah.mp3"),
+        "af_aoede" => include_bytes!("../../../../assets/narration-samples/af_aoede.mp3"),
+        "af_kore" => include_bytes!("../../../../assets/narration-samples/af_kore.mp3"),
         "am_michael" => include_bytes!("../../../../assets/narration-samples/am_michael.mp3"),
         "am_fenrir" => include_bytes!("../../../../assets/narration-samples/am_fenrir.mp3"),
         "am_puck" => include_bytes!("../../../../assets/narration-samples/am_puck.mp3"),
@@ -866,14 +869,14 @@ mod tests {
         assert!(manifest.get(super::FALLBACK_VOICE).is_some());
     }
 
-    /// Uninstalling the Kokoro row takes its ten voices with it, and a
+    /// Uninstalling the Kokoro row takes its thirteen voices with it, and a
     /// Piper voice its settings; nothing is left with no row to remove it.
     #[test]
     fn a_row_uninstalls_the_files_that_came_with_it() {
         let manifest = klipp_ml::manifest::ModelManifest::parse(klipp_ml::manifest::BUILTIN_MANIFEST).unwrap();
         let cache = klipp_ml::cache::ModelCache::open_at("/nowhere");
         let kokoro = super::extra_files(&cache, &manifest, super::kokoro::MODEL);
-        assert_eq!(kokoro.len(), 10);
+        assert_eq!(kokoro.len(), 13);
         assert!(kokoro.iter().all(|p| p.file_name().unwrap().to_string_lossy().starts_with("kokoro_voice_")));
         let piper = super::extra_files(&cache, &manifest, "piper_en_us_kristin_medium");
         assert_eq!(piper, [std::path::PathBuf::from("/nowhere/piper_en_us_kristin_medium_config.bin"), std::path::PathBuf::from("/nowhere/piper_en_us_kristin_medium.bin.json")]);

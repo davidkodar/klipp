@@ -17,7 +17,7 @@ Open the dialog from **Tools → AI Models…**, from the AI Tools panel footer 
 | **YuNet** | 233 KB | MIT | ort | Face detection for the colour measurements |
 | **PP-OCR detector + recogniser** | 2.4 MB + 7.7 MB | Apache-2.0 | ort | On-screen text in screen recordings |
 | **Piper voices** (LJSpeech, the fallback where Kokoro cannot run; Kristin, Norman, John, LibriTTS; Cori UK; NST Swedish) | 63–137 MB each | public domain or CC0; LibriTTS CC BY 4.0 | Piper | Scratch narration, chosen in Window → Narrate |
-| **Kokoro-82M** (8-bit) and 10 voices, one download (Heart, the default; Bella, Nicole, Michael, Fenrir, Puck; Emma, Isabella, George, Fable) | 86 MB + 0.5 MB a voice | Apache-2.0 | ort, espeak-ng | Natural-sounding narration |
+| **Kokoro-82M** (8-bit) and 13 voices, one download (Heart, the default; Bella, Nicole, Sarah, Aoede, Kore, Michael, Fenrir, Puck; Emma, Isabella, George, Fable) | 86 MB + 0.5 MB a voice | Apache-2.0 | ort, espeak-ng | Natural-sounding narration |
 | **Piper en_US Lessac (medium)** | 63 MB | research only, **not for commercial use** | Piper | Kept for older projects that use it |
 | **DeepFilterNet3** | 8 MB | MIT OR Apache-2.0 | tract | Voice Isolation (speech enhancement) |
 | **OPUS-MT** (Helsinki-NLP; one model a pair: English to and from German, French, Spanish, Swedish, Italian, Dutch, English to Finnish and Danish) | about 300 MB + 5 MB a pair | CC BY 4.0, Tiedemann & Thottingal 2020 | candle | Translate Captions, on a subtitle track's menu |
