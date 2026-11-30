@@ -7902,7 +7902,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "veylvik-audio"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "cpal",
  "veylvik-document",
@@ -7912,7 +7912,7 @@ dependencies = [
 [[package]]
 name = "veylvik-cloth"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "rayon",
 ]
@@ -7920,7 +7920,7 @@ dependencies = [
 [[package]]
 name = "veylvik-color"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "cc",
  "naga",
@@ -7930,7 +7930,7 @@ dependencies = [
 [[package]]
 name = "veylvik-control"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "base64 0.22.1",
  "serde_json",
@@ -7941,7 +7941,7 @@ dependencies = [
 [[package]]
 name = "veylvik-decode"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "ffmpeg-next",
  "veylvik-interop",
@@ -7950,7 +7950,7 @@ dependencies = [
 [[package]]
 name = "veylvik-document"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -7965,7 +7965,7 @@ dependencies = [
 [[package]]
 name = "veylvik-editor"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "ashpd",
  "bytemuck",
@@ -8005,12 +8005,12 @@ dependencies = [
 [[package]]
 name = "veylvik-expr"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 
 [[package]]
 name = "veylvik-fbx"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "ufbx",
  "veylvik-document",
@@ -8020,7 +8020,7 @@ dependencies = [
 [[package]]
 name = "veylvik-figure"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "veylvik-mesh",
 ]
@@ -8028,7 +8028,7 @@ dependencies = [
 [[package]]
 name = "veylvik-fluid"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "rayon",
  "veylvik-cloth",
@@ -8037,7 +8037,7 @@ dependencies = [
 [[package]]
 name = "veylvik-interop"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "ash",
  "bytemuck",
@@ -8051,7 +8051,7 @@ dependencies = [
 [[package]]
 name = "veylvik-io"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "exr",
@@ -8085,7 +8085,7 @@ dependencies = [
 [[package]]
 name = "veylvik-look"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "serde",
 ]
@@ -8093,7 +8093,7 @@ dependencies = [
 [[package]]
 name = "veylvik-mesh"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "lyon_tessellation",
  "veylvik-document",
@@ -8102,7 +8102,7 @@ dependencies = [
 [[package]]
 name = "veylvik-nuke"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "serde_json",
  "veylvik-document",
@@ -8111,7 +8111,7 @@ dependencies = [
 [[package]]
 name = "veylvik-ofx"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "serde",
  "serde_json",
@@ -8122,7 +8122,7 @@ dependencies = [
 [[package]]
 name = "veylvik-presets"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "serde",
  "serde_json",
@@ -8133,7 +8133,7 @@ dependencies = [
 [[package]]
 name = "veylvik-preview"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "flate2",
@@ -8148,7 +8148,7 @@ dependencies = [
 [[package]]
 name = "veylvik-render"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "half",
@@ -8172,7 +8172,7 @@ dependencies = [
 [[package]]
 name = "veylvik-render3d"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "veylvik-document",
@@ -8186,7 +8186,7 @@ dependencies = [
 [[package]]
 name = "veylvik-rigid"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "lyon_tessellation",
  "rayon",
@@ -8196,7 +8196,7 @@ dependencies = [
 [[package]]
 name = "veylvik-scene"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "veylvik-cloth",
  "veylvik-document",
@@ -8210,7 +8210,7 @@ dependencies = [
 [[package]]
 name = "veylvik-segment"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "image",
  "serde",
@@ -8224,17 +8224,17 @@ dependencies = [
 [[package]]
 name = "veylvik-shader"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 
 [[package]]
 name = "veylvik-solve"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 
 [[package]]
 name = "veylvik-splat"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "pollster 0.4.0",
@@ -8244,7 +8244,7 @@ dependencies = [
 [[package]]
 name = "veylvik-text"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "epaint_default_fonts",
  "harfrust",
@@ -8256,7 +8256,7 @@ dependencies = [
 [[package]]
 name = "veylvik-trace"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "pollster 0.4.0",
@@ -8267,7 +8267,7 @@ dependencies = [
 [[package]]
 name = "veylvik-track"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "bytemuck",
  "serde",
@@ -8283,7 +8283,7 @@ dependencies = [
 [[package]]
 name = "veylvik-usd"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "openusd",
  "veylvik-document",
@@ -8293,7 +8293,7 @@ dependencies = [
 [[package]]
 name = "veylvik-warp"
 version = "0.1.0"
-source = "git+https://github.com/davidkodar/veylvik?rev=86d388d#86d388dcfe587c7f4998ac6e71e0b05317dacbaf"
+source = "git+https://github.com/davidkodar/veylvik?rev=d6250d1#d6250d109d241c4c0326443659840812ee580e9e"
 dependencies = [
  "veylvik-document",
 ]
@@ -8900,7 +8900,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]
