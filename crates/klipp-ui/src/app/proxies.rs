@@ -622,6 +622,18 @@ impl KlippApp {
 /// at once (#1360).
 pub(super) static TRANSCODE_SLOTS: std::sync::LazyLock<klipp_jobs::Slots> = std::sync::LazyLock::new(|| klipp_jobs::Slots::per_cores(4));
 
+/// Of those, the ones that decode and encode on the GPU: each holds about
+/// half a gigabyte of the card for as long as it runs. One per four cores
+/// was nine on a 32-thread machine, 4.5 GB beside the app's own; the card
+/// ran out and Veylvik's renderer failed. Two at once leave the rest of
+/// the card to playback and compositions; the others queue.
+pub(super) static GPU_TRANSCODE_SLOTS: klipp_jobs::Slots = klipp_jobs::Slots::new(2);
+
+/// Whether an ffmpeg run decodes or encodes on the GPU.
+pub(super) fn transcode_uses_gpu(args: &[String]) -> bool {
+    args.iter().any(|a| a == "cuda" || a.ends_with("_nvenc") || a.contains("_cuda"))
+}
+
 /// `m:ss.s` for a source position in toasts.
 pub(super) fn format_profile_time(secs: f64) -> String {
     let secs = secs.max(0.0);
@@ -875,7 +887,7 @@ mod proxy_completeness_tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    use super::{own_proxy, proxies_gone, remove_leftover_partials, transcode_is_complete};
+    use super::{own_proxy, proxies_gone, remove_leftover_partials, transcode_is_complete, transcode_uses_gpu, GPU_TRANSCODE_SLOTS};
 
     /// A proxy whose file has gone isn't said to be ready; one whose file is
     /// there is, and one not made isn't, whatever the look found.
@@ -913,6 +925,15 @@ mod proxy_completeness_tests {
         remove_leftover_partials(&dir, std::time::Duration::from_secs(600));
         assert!(!old.exists() && recent.exists() && whole.exists());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_gpu_transcode_takes_a_gpu_slot() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert!(transcode_uses_gpu(&args(&["-hwaccel", "cuda", "-i", "a.mp4", "-c:v", "h264_nvenc"])));
+        assert!(transcode_uses_gpu(&args(&["-i", "a.mp4", "-vf", "scale_cuda=1280:720", "-c:v", "hevc_nvenc"])));
+        assert!(!transcode_uses_gpu(&args(&["-i", "a.mp4", "-c:v", "libx264", "-preset", "veryfast"])));
+        assert_eq!(GPU_TRANSCODE_SLOTS.limit(), 2);
     }
 
     #[test]

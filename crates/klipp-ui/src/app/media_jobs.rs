@@ -1212,6 +1212,8 @@ impl KlippApp {
                     attempts.iter().map(|a| a.label.as_str()).collect::<Vec<_>>().join(", then "),
                 );
                 let result = encode_in_turn(&attempts, || job.is_cancelled(), |attempt| {
+                    // A run on the GPU waits for one of its few slots too.
+                    let _gpu = super::proxies::transcode_uses_gpu(&attempt.args).then(|| super::proxies::GPU_TRANSCODE_SLOTS.acquire());
                     let args: Vec<&str> = attempt.args.iter().map(String::as_str).collect();
                     run_ffmpeg(&args, &attempt.label)
                 });
