@@ -92,6 +92,11 @@ pub const PARAGRAPH_PAUSE_SECS: f64 = 0.7;
 /// the transcript does not describe.
 pub const MAX_PAD_SECS: f64 = 0.25;
 
+/// Less than this left of a clip beyond its first or last word, with no
+/// word in it, goes with a cut of that word: kept, it was a scrap of
+/// silence standing as a clip of its own between the pieces.
+pub const SCRAP_SECS: f64 = 1.0;
+
 /// Where cutting the words `first..=last` out of `words` should cut, in
 /// timeline seconds: halfway into the pause on each side, so what is left
 /// keeps a natural breath rather than butting one word onto the next —
@@ -111,8 +116,18 @@ pub fn cut_for_words(words: &[HeardWord], first: usize, last: usize) -> (f64, f6
         Some(next) if next.clip_id == tail.clip_id && next.start >= tail.end => (tail.end + next.start) / 2.0,
         _ => tail.end + MARGIN_SECS,
     };
-    let from = from.max(head.start - MAX_PAD_SECS).max(head.clip_in).max(0.0);
-    let to = to.min(tail.end + MAX_PAD_SECS).min(tail.clip_out);
+    let mut from = from.max(head.start - MAX_PAD_SECS).max(head.clip_in).max(0.0);
+    let mut to = to.min(tail.end + MAX_PAD_SECS).min(tail.clip_out);
+    // The clip's first or last word: a wordless scrap of it left beyond
+    // the cut goes with it.
+    let first_of_clip = first.checked_sub(1).is_none_or(|p| words[p].clip_id != head.clip_id);
+    let last_of_clip = words.get(last + 1).is_none_or(|n| n.clip_id != tail.clip_id);
+    if first_of_clip && from - head.clip_in < SCRAP_SECS {
+        from = head.clip_in.max(0.0);
+    }
+    if last_of_clip && tail.clip_out - to < SCRAP_SECS {
+        to = tail.clip_out;
+    }
     (from, to)
 }
 
@@ -348,9 +363,24 @@ pub fn cut_ops(seq: &klipp_timeline::Sequence, mut ranges: Vec<CutRange>) -> Vec
             _ => merged.push(((a, b), clips)),
         }
     }
+    // An edge on a clip's own edge is that edge, not seconds put on the
+    // frame grid: a sound clip sits on samples, and the rounded cut left a
+    // sliver of it a few milliseconds long.
+    let edge = |clips: &[klipp_core::ClipId], (a, b): (f64, f64), at: f64, start: bool| {
+        clips
+            .iter()
+            .find(|&&id| {
+                seq.tracks.iter().flat_map(|t| &t.clips).find(|c| c.id == id).is_some_and(|c| {
+                    let e = if start { c.timeline_in } else { c.timeline_out };
+                    (e.to_secs_f64() - at).abs() < 1e-6
+                })
+            })
+            .map(|&id| if start { Anchor::ClipStart(named(id, (a, b))) } else { Anchor::ClipEnd(named(id, (a, b))) })
+            .unwrap_or(Anchor::Secs(at))
+    };
     merged
         .into_iter()
-        .map(|((a, b), clips)| Op::Cut { from: Anchor::Secs(a), to: Anchor::Secs(b), tracks_of: clips.into_iter().map(|c| named(c, (a, b))).collect() })
+        .map(|((a, b), clips)| Op::Cut { from: edge(&clips, (a, b), a, true), to: edge(&clips, (a, b), b, false), tracks_of: clips.iter().map(|&c| named(c, (a, b))).collect() })
         .collect()
 }
 
@@ -387,9 +417,10 @@ mod tests {
         let words = said();
         let (from, to) = cut_for_words(&words, 1, 1);
         assert!((from - 1.4).abs() < 1e-9 && (to - 1.75).abs() < 1e-9, "{from} {to}");
-        // The first word: a margin before it, not a negative time.
+        // The clip's first word: the 1 s before it with no words in it
+        // goes too, from the clip's start, not a negative time.
         let (from, _) = cut_for_words(&words, 0, 0);
-        assert!((from - 0.95).abs() < 1e-9);
+        assert!(from.abs() < 1e-9, "{from}");
         // The last: a margin after it.
         let (_, to) = cut_for_words(&words, 4, 4);
         assert!((to - 5.45).abs() < 1e-9);
@@ -401,14 +432,16 @@ mod tests {
     #[test]
     fn a_cut_stays_out_of_what_lies_between_clips() {
         let words = montage();
-        // The last word before the montage: the cut ends at its own margin,
-        // not halfway into the music.
+        // The last word before the montage: the cut ends at its clip's end,
+        // the 0.2 s of it after the word going with it, not halfway into
+        // the music.
         let (_, to) = cut_for_words(&words, 1, 1);
-        assert!((to - 9.85).abs() < 1e-9, "{to}");
-        // The filler after it: the cut starts at its margin, inside its
-        // clip, and ends halfway to the next word as usual.
+        assert!((to - 10.0).abs() < 1e-9, "{to}");
+        // The filler after it, its clip's first word: the cut starts at the
+        // clip's start, the 0.1 s before it going with it, and ends halfway
+        // to the next word as usual.
         let (from, to) = cut_for_words(&words, 2, 2);
-        assert!((from - 15.05).abs() < 1e-9 && (to - 15.4).abs() < 1e-9, "{from} {to}");
+        assert!((from - 15.0).abs() < 1e-9 && (to - 15.4).abs() < 1e-9, "{from} {to}");
         // A word ending on its clip's edge: the cut ends there.
         let mut words = montage();
         words[1].end = 10.0;
@@ -416,6 +449,27 @@ mod tests {
         assert!((to - 10.0).abs() < 1e-9, "{to}");
         // The words either side of the montage are not a pause to shorten.
         assert!(long_pauses(&montage(), 1.0, 0.4).is_empty());
+    }
+
+    /// A take's last words cut: the silence after them goes too, not left
+    /// as a scrap of a clip between the pieces (seen with a 0.8 s one);
+    /// a longer stretch with no words is content, and stays.
+    #[test]
+    fn cutting_a_clips_last_words_leaves_no_scrap_of_it() {
+        let take = (klipp_core::ClipId::new(), 4.6, 10.55);
+        let next = (klipp_core::ClipId::new(), 11.0, 18.7);
+        let words = vec![
+            w_in(&take, 4.7, 5.0, "Pick"), w_in(&take, 5.1, 5.4, "one"), w_in(&take, 7.9, 8.4, "tracked"), w_in(&take, 8.5, 9.7, "windows."),
+            w_in(&next, 11.1, 11.5, "And"),
+        ];
+        let (from, to) = cut_for_words(&words, 2, 3);
+        assert!((to - 10.55).abs() < 1e-9, "to the take's end: {to}");
+        assert!((from - 7.65).abs() < 1e-9, "the start as before, halfway into the pause: {from}");
+        // Two seconds of the take after its last word: not a scrap.
+        let long = (take.0, 4.6, 11.8);
+        let words: Vec<_> = words.iter().map(|w| if w.clip_id == take.0 { HeardWord { clip_out: long.2, ..w.clone() } } else { w.clone() }).collect();
+        let (_, to) = cut_for_words(&words, 2, 3);
+        assert!((to - 9.75).abs() < 1e-9, "a margin after the word, the rest of the take kept: {to}");
     }
 
     #[test]
@@ -489,5 +543,26 @@ mod tests {
             })
             .collect();
         assert_eq!(spans, vec![((5.0, 6.0), 1), ((1.0, 2.5), 2)], "merged, with the clips of both");
+    }
+
+    /// A cut to a sound clip's own end is anchored on that end: as
+    /// seconds on the frame grid it fell a few milliseconds short of a
+    /// clip on the sample grid, and left a sliver of it as a clip.
+    #[test]
+    fn a_cut_to_a_clips_edge_is_anchored_on_the_edge() {
+        use klipp_document::ops::{Anchor, Op};
+        let mut seq = klipp_timeline::Sequence::new_default();
+        let mut take = klipp_timeline::test_clip::TestClip::media(5.95).build();
+        take.timeline_in = klipp_core::Timecode::from_secs_f64(4.6, 48_000);
+        take.timeline_out = klipp_core::Timecode::from_secs_f64(10.55, 48_000);
+        let id = take.id;
+        seq.tracks[1].clips.push(take);
+        let ops = cut_ops(&seq, vec![((7.65, 10.55), vec![id])]);
+        match &ops[..] {
+            [Op::Cut { from: Anchor::Secs(a), to: Anchor::ClipEnd(_), .. }] => assert!((a - 7.65).abs() < 1e-9),
+            other => panic!("the end on the clip's end: {other:?}"),
+        }
+        let ops = cut_ops(&seq, vec![((4.6, 5.2), vec![id])]);
+        assert!(matches!(&ops[..], [Op::Cut { from: Anchor::ClipStart(_), to: Anchor::Secs(_), .. }]), "{ops:?}");
     }
 }
