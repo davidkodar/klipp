@@ -10,12 +10,12 @@ license.workspace = true
 # a Klipp release pins a Veylvik release tag (`tag = "v0.1.0"`), which
 # scripts/release.py checks, unless built with --allow-veylvik-rev.
 [dependencies]
-veylvik-document = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
-veylvik-render = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
-veylvik-editor = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
-veylvik-io = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
-veylvik-preview = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
-veylvik-audio = { git = "https://github.com/davidkodar/veylvik", rev = "86d388d" }
+veylvik-document = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
+veylvik-render = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
+veylvik-editor = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
+veylvik-io = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
+veylvik-preview = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
+veylvik-audio = { git = "https://github.com/davidkodar/veylvik", rev = "d6250d1" }
 wgpu = { workspace = true }
 klipp-core = { workspace = true }
 klipp-media = { workspace = true }
