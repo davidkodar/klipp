@@ -4839,6 +4839,9 @@ impl AppState {
             // The frame-rate question: its Escape cancelled the drop and
             // reached the timeline too.
             || self.rate_question_open
+            // Paste Attributes: its Escape deselected the clip behind it,
+            // and the dialog stayed, offering a paste onto 0 clips.
+            || self.show_paste_attributes_dialog
     }
 }
 

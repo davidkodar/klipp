@@ -273,7 +273,9 @@ impl KlippApp {
                         }
                     });
                 });
-            if !open {
+            // Escape is Cancel; no key reaches the timeline behind while
+            // it is open (`AppState::dialog_open`).
+            if !open || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.state.show_paste_attributes_dialog = false;
                 self.state.paste_attributes_onto = None;
             }
