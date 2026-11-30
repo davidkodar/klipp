@@ -5426,7 +5426,15 @@ impl BrowserPanel {
                 let r = if sfx {
                     klipp_audio_search::search_sfx(&asked, 20)
                 } else {
-                    klipp_audio_search::search_music(&asked, 20)
+                    // Nothing found: said why when Jamendo's search, not the
+                    // words, is what fails.
+                    klipp_audio_search::search_music(&asked, 20).and_then(|t| {
+                        if t.is_empty() && klipp_audio_search::music_search_answers_nothing() {
+                            Err(SEARCH_DOWN.to_string())
+                        } else {
+                            Ok(t)
+                        }
+                    })
                 };
                 let _ = tx.send(r);
                 ctx.request_repaint();
@@ -5442,7 +5450,8 @@ impl BrowserPanel {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.add_space(8.0);
-                ui.label(egui::RichText::new(e).color(theme.text_secondary));
+                // Wrapped: a reason is a sentence or two, not a one-liner.
+                ui.add(egui::Label::new(egui::RichText::new(e).color(theme.text_secondary)).wrap());
             });
         }
 
@@ -7692,3 +7701,7 @@ mod narrow_library_tests {
         assert_eq!(panel.search_query, "abc", "typing goes to the field beside its ×");
     }
 }
+
+/// What the music search says when Jamendo's search answers every query
+/// with nothing while its library answers without words.
+pub(crate) const SEARCH_DOWN: &str = "Jamendo's music search isn't answering right now (its library is there, but every search comes back empty), so other words won't help. Try again later, or import a track you have.";
