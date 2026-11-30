@@ -1543,3 +1543,34 @@ fn a_veylvik_action_says_why_it_passes_a_clip_over() {
     let left = app.state.document.sequences[0].tracks[0].clips.iter().filter(|c| c.composition.is_some()).count();
     assert_eq!(left, 0, "both compositions removed, the others passed over");
 }
+
+/// A motion preset on a sound clip is refused: it has no picture, and the
+/// keys put on its picture lanes only showed as "Animated: Position X,
+/// Position Y, Scale" (a PiP corner reached a narration take from the
+/// Clip menu, 11-29). On a picture clip it keys as before.
+#[test]
+fn a_motion_preset_keys_a_picture_clip_never_a_sound() {
+    let (mut app, _engine) = KlippApp::for_test();
+    let mut sound = klipp_timeline::test_clip::TestClip::media(4.0).build();
+    sound.timeline_out = klipp_core::Timecode::from_secs_f64(4.0, 24);
+    let picture = {
+        let mut c = klipp_timeline::test_clip::TestClip::media(4.0).build();
+        c.timeline_out = klipp_core::Timecode::from_secs_f64(4.0, 24);
+        c
+    };
+    let (sound_id, picture_id) = (sound.id, picture.id);
+    let seq = app.state.sequence_mut();
+    let audio = seq.tracks.iter().position(|t| t.kind == klipp_timeline::TrackKind::Audio).unwrap();
+    let video = seq.tracks.iter().position(|t| t.kind == klipp_timeline::TrackKind::Video).unwrap();
+    seq.tracks[audio].clips.push(sound);
+    seq.tracks[video].clips.push(picture);
+    let keyed = |app: &KlippApp, id| {
+        let clip = app.state.sequence().all_clips().find(|c| c.id == id).unwrap().clone();
+        !crate::inspector::placement_by_path::param_keys(&clip, klipp_core::VideoParam::Scale).is_empty()
+    };
+
+    app.send_commands(vec![AppCommand::ApplyMotionPreset { clip_id: sound_id, preset: "pip_top_right".into() }]);
+    assert!(!keyed(&app, sound_id), "a sound clip gets no picture keys");
+    app.send_commands(vec![AppCommand::ApplyMotionPreset { clip_id: picture_id, preset: "pip_top_right".into() }]);
+    assert!(keyed(&app, picture_id), "a picture clip is keyed as before");
+}

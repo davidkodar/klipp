@@ -692,7 +692,10 @@ impl ToolbarPanel {
                 }
                 ui.close_kind(egui::UiKind::Menu);
             }
-            ui.menu_rows("Motion Presets", |ui| {
+            // A picture clip's only: on a sound it put keys on lanes with
+            // no picture (as the timeline's own menu already knew).
+            let picture_clip = state.selected_clip.is_some_and(|id| !crate::selection::is_sound_only(state.sequence(), &state.document.media_pool, id));
+            if picture_clip { ui.menu_rows("Motion Presets", |ui| {
                 for (label, preset) in [
                     ("Ken Burns: Zoom In", "ken_burns_zoom_in"),
                     ("Ken Burns: Zoom Out", "ken_burns_zoom_out"),
@@ -713,7 +716,7 @@ impl ToolbarPanel {
                         if ui.button(label).clicked() { cmds.push(AppCommand::ApplyMotionPreset { clip_id: cid, preset: preset.into() }); ui.close_kind(egui::UiKind::Menu); }
                     }
                 }
-            });
+            }); }
             ui.separator();
             if ui.add_enabled(has_clip, egui::Button::new("Copy Attributes").shortcut_text(kb.display_for("copy_attributes"))).clicked() {
                 if let Some(cid) = state.selected_clip { cmds.push(AppCommand::CopyAttributes { clip_id: cid }); }
