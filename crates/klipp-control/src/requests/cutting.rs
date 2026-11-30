@@ -136,6 +136,13 @@ pub(crate) fn respond(
             // named by id (#795).
             let heard = hear_previews(tracks.iter().enumerate().map(|(i, t)| listen.picks(i, &t.id).then(|| t.preview_url.clone())).collect(), listen_to_preview);
             let mut text = format!("{ranked} royalty-free music results for \"{query}\" (Jamendo), best match to the words first:\n");
+            if ranked == 0 {
+                text.push_str(if klipp_audio_search::music_search_answers_nothing() {
+                    "Jamendo's search answered nothing, though its library answers without words: its search isn't working right now, so other words won't help. Try again later, or import a track you have.\n"
+                } else {
+                    "No track matched these words and filters. Fewer or plainer words (a mood, a genre, an instrument) find more.\n"
+                });
+            }
             for (i, (t, h)) in tracks.iter().zip(&heard).enumerate() {
                 if i == ranked {
                     text.push_str("Asked for by id, outside these results:\n");

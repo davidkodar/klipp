@@ -39,6 +39,32 @@ pub fn animated(clip: &Clip) -> Vec<(KeyframeParamKind, String, InspectorTab)> {
         .collect()
 }
 
+/// `animated` as a clip shows it: for a sound-only clip, its sound's
+/// parameters alone (those its Audio tab holds).
+pub fn heard_only(animated: Vec<(KeyframeParamKind, String, InspectorTab)>, sound_only: bool) -> Vec<(KeyframeParamKind, String, InspectorTab)> {
+    if !sound_only {
+        return animated;
+    }
+    animated.into_iter().filter(|(_, _, tab)| *tab == InspectorTab::Audio).collect()
+}
+
+#[cfg(test)]
+mod heard_only_tests {
+    use super::*;
+    use klipp_core::{AudioParam, VideoParam};
+
+    #[test]
+    fn a_sound_clip_lists_only_its_sound_as_animated() {
+        let rows = vec![
+            (KeyframeParamKind::Video(VideoParam::PositionX), "Position X".to_string(), InspectorTab::Video),
+            (KeyframeParamKind::Audio(AudioParam::Volume), "Volume".to_string(), InspectorTab::Audio),
+        ];
+        let heard = heard_only(rows.clone(), true);
+        assert_eq!(heard.iter().map(|r| r.1.as_str()).collect::<Vec<_>>(), ["Volume"]);
+        assert_eq!(heard_only(rows, false).len(), 2, "a picture clip keeps every row");
+    }
+}
+
 /// How long a row brought into focus stays lit, in seconds.
 pub const FLASH_SECS: f64 = 1.5;
 

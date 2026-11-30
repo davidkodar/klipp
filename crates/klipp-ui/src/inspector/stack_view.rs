@@ -416,8 +416,19 @@ fn add_menu(ui: &mut egui::Ui, state: &AppState, clip: &Clip, view: &StackView, 
     let Some(after) = add_after(view) else { return };
     ui.add_space(6.0);
     ui.menu_rows("+ Add effect", |ui| {
-        let mut types: Vec<_> = effect_types().collect();
-        types.sort_by_key(|t| t.desc.name);
+        // Typed into at once: the list is long, and a name is quicker typed
+        // than scrolled to.
+        let id = ui.id().with("add_effect_filter");
+        let mut filter = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_default();
+        let field = ui.add(egui::TextEdit::singleline(&mut filter).hint_text("Search effects\u{2026}").desired_width(220.0));
+        if !field.has_focus() && !ui.memory(|m| m.focused().is_some()) {
+            field.request_focus();
+        }
+        ui.data_mut(|d| d.insert_temp(id, filter.clone()));
+        let types = matching_effects(effect_types(), &filter);
+        if types.is_empty() {
+            ui.label(egui::RichText::new("No effect by that name").weak());
+        }
         egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
             for t in types {
                 if ui.button(t.desc.name).clicked() {
@@ -455,6 +466,40 @@ mod branch_tests {
         assert_eq!(ramp_rows, 1, "{:?}", rows.iter().map(|r| r.type_id.as_str()).collect::<Vec<_>>());
         assert!(shown.is_empty(), "no branch back to the chain: {:?}", shown.iter().map(|b| b.input.as_str()).collect::<Vec<_>>());
         assert!(rows.iter().any(|r| !r.sub_stacks.is_empty()), "the grade does read a side input; it is just not shown");
+    }
+}
+
+/// The effects whose name or category holds every word of `filter`,
+/// whatever its case, by name.
+fn matching_effects<'a>(types: impl Iterator<Item = &'a klipp_effects::registry::EffectType>, filter: &str) -> Vec<&'a klipp_effects::registry::EffectType> {
+    let words: Vec<String> = filter.split_whitespace().map(str::to_lowercase).collect();
+    let mut found: Vec<_> = types
+        .filter(|t| {
+            let hay = format!("{} {:?}", t.desc.name, t.desc.category).to_lowercase();
+            words.iter().all(|w| hay.contains(w.as_str()))
+        })
+        .collect();
+    // Those named by the words first, then those only of a category the
+    // words name, each by name: "blur" gives the blurs before Denoise.
+    let named = |t: &klipp_effects::registry::EffectType| words.iter().all(|w| t.desc.name.to_lowercase().contains(w.as_str()));
+    found.sort_by_key(|t| (!named(t), t.desc.name));
+    found
+}
+
+#[cfg(test)]
+mod add_menu_tests {
+    #[test]
+    fn the_add_menu_finds_an_effect_by_part_of_its_name() {
+        let all = super::matching_effects(klipp_effects::registry::effect_types(), "");
+        assert!(all.len() > 20, "no words: every effect");
+        let speed = super::matching_effects(klipp_effects::registry::effect_types(), "SPEED ra");
+        assert!(speed.iter().any(|t| t.desc.name == "Speed Ramp"), "{:?}", speed.iter().map(|t| t.desc.name).collect::<Vec<_>>());
+        assert!(speed.len() < 5, "narrowed: {}", speed.len());
+        assert!(super::matching_effects(klipp_effects::registry::effect_types(), "zzqx").is_empty());
+        // Named matches before those of the category alone.
+        let blur = super::matching_effects(klipp_effects::registry::effect_types(), "blur");
+        let first_other = blur.iter().position(|t| !t.desc.name.to_lowercase().contains("blur")).unwrap_or(blur.len());
+        assert!(blur[..first_other].len() >= 3 && blur[first_other..].iter().all(|t| !t.desc.name.to_lowercase().contains("blur")), "{:?}", blur.iter().map(|t| t.desc.name).collect::<Vec<_>>());
     }
 }
 

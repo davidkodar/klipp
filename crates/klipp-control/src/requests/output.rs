@@ -1072,11 +1072,15 @@ pub(crate) fn respond(
                 }
                 let out = path.map(std::path::PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(format!("klipp-frame-{}.png", uuid::Uuid::new_v4())));
                 write_png(&out, &still.rgba, still.width, still.height)?;
-                return Ok(json!({
+                let mut v = json!({
                     "path": out.to_string_lossy(), "width": still.width, "height": still.height,
                     "secs": secs, "frame": (secs * fps.as_f64()).round() as i64,
                     "drawn": "from the files at this size, as the export draws it; the viewer shows the playback size",
-                }));
+                });
+                if let Some(n) = veylvik_note() {
+                    v["veylvik"] = json!(n);
+                }
+                return Ok(v);
             }
             let shot = handle(
                 ctx,
@@ -1101,6 +1105,9 @@ pub(crate) fn respond(
             }
             v["secs"] = json!(secs);
             v["frame"] = json!((secs * fps.as_f64()).round() as i64);
+            if let Some(n) = veylvik_note() {
+                v["veylvik"] = json!(n);
+            }
             if let Some(c) = channel {
                 v["channel"] = json!(c.name());
             }
@@ -2215,5 +2222,30 @@ mod redraw_wait_tests {
         let t0 = Instant::now();
         assert_eq!(drawn_from_original(&fb, target, got, Duration::from_secs(5)).unwrap(), got);
         assert!(t0.elapsed() < Duration::from_secs(1));
+    }
+}
+
+/// What a frame's Veylvik clips were drawn as, when not their compositions:
+/// one still being made ready, or one Veylvik couldn't draw, shows its
+/// clip's plain media, and a frame read then is not the composition.
+fn veylvik_note() -> Option<String> {
+    veylvik_words(klipp_veylvik::preparing(), &klipp_veylvik::failing())
+}
+
+fn veylvik_words(preparing: bool, failing: &[(klipp_timeline::CompositionId, String)]) -> Option<String> {
+    if let Some((_, why)) = failing.first() {
+        return Some(format!("a Veylvik composition couldn't be drawn ({why}): its clip shows its plain media in this frame"));
+    }
+    preparing.then(|| "a Veylvik composition was still being made ready: its clip shows its plain media in this frame; read it again in a few seconds".to_string())
+}
+
+#[cfg(test)]
+mod veylvik_note_tests {
+    #[test]
+    fn a_frame_says_when_a_composition_was_shown_as_its_media() {
+        assert_eq!(super::veylvik_words(false, &[]), None);
+        assert!(super::veylvik_words(true, &[]).unwrap().contains("being made ready"));
+        let failing = [(klipp_timeline::CompositionId::new(), "Out of Memory".to_string())];
+        assert!(super::veylvik_words(true, &failing).unwrap().contains("Out of Memory"), "a failure is said before preparing");
     }
 }

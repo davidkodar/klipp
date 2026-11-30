@@ -59,6 +59,10 @@ pub(crate) struct VeylvikTab {
     /// new editor, the old one's renderer refusing all work.
     renewals: u64,
     renewals_checked: Option<std::time::Instant>,
+    /// "Starting Veylvik…" has been drawn: the editor is made on the frame
+    /// after it. Made on the click's own frame, the page it was left from
+    /// stood frozen for the seconds it takes, with no sign of anything.
+    starting_shown: bool,
 }
 
 /// What makes Klipp's view of a picture.
@@ -80,7 +84,7 @@ struct Open {
 
 impl VeylvikTab {
     pub(crate) fn new(render_state: Option<eframe::egui_wgpu::RenderState>) -> Self {
-        Self { render_state, editor: None, host: Arc::new(TabHost::default()), open: None, failed: None, just_shown: true, place: true, going_to: None, carried: None, applied: None, shortcuts: false, view: None, sounds: None, proxies: None, sounds_from: None, sounds_checked: None, paced: None, renewals: 0, renewals_checked: None }
+        Self { render_state, editor: None, host: Arc::new(TabHost::default()), open: None, failed: None, just_shown: true, place: true, going_to: None, carried: None, applied: None, shortcuts: false, view: None, sounds: None, proxies: None, sounds_from: None, sounds_checked: None, paced: None, renewals: 0, renewals_checked: None, starting_shown: false }
     }
 
     /// Whether the editor has the keyboard: the page shows and it was
@@ -158,6 +162,29 @@ fn target(state: &crate::state::AppState) -> Target {
     }
 }
 
+/// Whether this frame only says "Starting Veylvik…": the first frame with
+/// no editor yet. The next one makes it, and so on each time it is made
+/// again (after a GPU failure).
+fn starting_first(has_editor: bool, shown: &mut bool) -> bool {
+    if has_editor {
+        *shown = false;
+        return false;
+    }
+    !std::mem::replace(shown, true)
+}
+
+#[cfg(test)]
+mod starting_tests {
+    #[test]
+    fn the_page_says_starting_for_a_frame_before_the_editor_is_made() {
+        let mut shown = false;
+        assert!(super::starting_first(false, &mut shown), "the first frame says so");
+        assert!(!super::starting_first(false, &mut shown), "the next makes the editor");
+        assert!(!super::starting_first(true, &mut shown), "with an editor: nothing to say");
+        assert!(super::starting_first(false, &mut shown), "made again later: said again");
+    }
+}
+
 impl super::KlippApp {
     /// The Veylvik page in `area`, the whole window under the toolbar.
     pub(super) fn render_veylvik_page(&mut self, ui: &mut egui::Ui, area: egui::Rect) {
@@ -178,6 +205,10 @@ impl super::KlippApp {
                 self.veylvik_tab.reopen();
             }
             self.veylvik_renew();
+            if starting_first(self.veylvik_tab.editor.is_some(), &mut self.veylvik_tab.starting_shown) {
+                ui.ctx().request_repaint();
+                return say(ui, "Starting Veylvik\u{2026}");
+            }
             let had = self.veylvik_tab.open.as_ref().map(|o| o.clip);
             if let Err(why) = self.veylvik_open(ui.ctx(), clip) {
                 return say(ui, &why);
@@ -850,7 +881,7 @@ fn paste_source(
     match action {
         A::Paste => clipboard.cloned().map(Some).ok_or_else(|| "nothing is copied".into()),
         A::CopyFrom(from) => {
-            let (t, c) = seq.find_clip(from).ok_or("the clip to copy from is no longer on the timeline")?;
+            let (t, c) = seq.find_clip(from).ok_or("the clip to copy from isn't on the open sequence: copy between clips of one sequence, or open the one that holds it and copy (clip menu > Veylvik > Copy Composition)")?;
             let id = seq.tracks[t].clips[c].composition.ok_or("the clip to copy from has no composition")?;
             let bytes = compositions.get(&id).cloned().ok_or("the project doesn't hold that clip's composition")?;
             Ok(Some((id, bytes)))

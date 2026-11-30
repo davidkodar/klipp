@@ -833,6 +833,35 @@ fn library_filters(filter: &MusicFilter) -> String {
     out
 }
 
+/// Why a request to Jamendo failed, said plainly: being asked too often
+/// is a wait, not a fault; and never the key, which the failing URL holds.
+fn request_failed(e: &ureq::Error, key: &str) -> String {
+    match e {
+        ureq::Error::Status(429, _) => "Jamendo is limiting how often it is asked: wait a minute, then search again".into(),
+        ureq::Error::Status(code, _) => format!("Jamendo answered with an error ({code}): try again later"),
+        other => hide_key(&format!("Jamendo could not be reached: {other}"), key),
+    }
+}
+
+/// `text` with the key in it replaced, so no message shows it.
+fn hide_key(text: &str, key: &str) -> String {
+    if key.is_empty() { text.to_string() } else { text.replace(key, "…") }
+}
+
+/// When a search found nothing: whether Jamendo answers at all without
+/// words. Its search has answered every query with nothing while its plain
+/// listing worked (seen 2026-11-29 and 30): then that is said, not "no
+/// match", so nobody tries forty other words.
+pub fn music_search_answers_nothing() -> bool {
+    // The plainest ask there is: no words and no order (its popularity
+    // order came back empty too, 2026-11-30).
+    let Some(cid) = jamendo_client_id() else { return false };
+    let url = format!("https://api.jamendo.com/v3.0/tracks/?client_id={cid}&format=json&limit=1");
+    let Ok(answer) = ureq::get(&url).timeout(std::time::Duration::from_secs(15)).call() else { return false };
+    let Ok(text) = answer.into_string() else { return false };
+    serde_json::from_str::<serde_json::Value>(&text).ok().and_then(|b| b.get("results")?.as_array().map(|r| !r.is_empty())).unwrap_or(false)
+}
+
 fn jamendo_tracks(extra: &str, limit: u32, offset: u32, filter: &MusicFilter) -> Result<Vec<Track>, String> {
     let cid = jamendo_client_id().ok_or_else(|| "no Jamendo client id set — put jamendo_client_id in ~/.config/klipp/keys.toml or set KLIPP_JAMENDO_CLIENT_ID".to_string())?;
     let asked = library_filters(filter);
@@ -842,9 +871,9 @@ fn jamendo_tracks(extra: &str, limit: u32, offset: u32, filter: &MusicFilter) ->
     let text = ureq::get(&url)
         .timeout(std::time::Duration::from_secs(30))
         .call()
-        .map_err(|e| format!("Jamendo request failed: {e}"))?
+        .map_err(|e| request_failed(&e, &cid))?
         .into_string()
-        .map_err(|e| format!("Jamendo returned an unreadable body: {e}"))?;
+        .map_err(|e| hide_key(&format!("Jamendo returned an unreadable body: {e}"), &cid))?;
     let body: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| format!("Jamendo returned unreadable JSON: {e}"))?;
     if body.get("headers").and_then(|h| h.get("status")).and_then(|s| s.as_str()) != Some("success") {
@@ -2002,5 +2031,14 @@ mod download_tests {
         let cut = download_track_up_to(&track(serve(vec![Some(body)])), &dir, Some(5.0)).expect("a stretch");
         assert_eq!(std::fs::read(&cut).unwrap().len() as u64, mp3_bytes_for(&mp3(64 * 1024), 5.0).unwrap(), "5 s at 128 kbps");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod failure_words {
+    #[test]
+    fn a_failure_is_said_plainly_and_never_shows_the_key() {
+        assert_eq!(super::hide_key("GET https://api.jamendo.com/v3.0/tracks/?client_id=k3yk3yk3&x=1: refused", "k3yk3yk3"), "GET https://api.jamendo.com/v3.0/tracks/?client_id=…&x=1: refused");
+        assert_eq!(super::hide_key("no key here", ""), "no key here");
     }
 }
