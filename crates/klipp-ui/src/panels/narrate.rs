@@ -361,7 +361,7 @@ impl NarratePanel {
                         });
                     } else if !v.installed {
                         let what = match v.engine {
-                            Engine::Kokoro => format!("The narration voices are one download: {}, all ten Kokoro voices.", crate::model_download::fmt_bytes(v.size_bytes)),
+                            Engine::Kokoro => format!("The narration voices are one download: {}, all thirteen Kokoro voices.", crate::model_download::fmt_bytes(v.size_bytes)),
                             Engine::Piper => format!("{} is a download of {}.", v.label, crate::model_download::fmt_bytes(v.size_bytes)),
                         };
                         ui.horizontal(|ui| {

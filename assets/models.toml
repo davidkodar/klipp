@@ -634,6 +634,48 @@ runtime = "ort"
 prompts = ""
 
 [[model]]
+id = "kokoro_voice_af_sarah"
+display_name = "Kokoro voice — English (US), Sarah, grade C+"
+size_bytes = 522240
+sha256 = "4409fbc125afabacc615d94db5398d847006a737b0247d6892b7a9a0007a2f0a"
+license = "Apache-2.0 (Kokoro-82M weights, trained on permissive and non-copyrighted audio)"
+attribution = "hexgrad/Kokoro-82M; ONNX by onnx-community/Kokoro-82M-v1.0-ONNX"
+sources = [
+    { url = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_sarah.bin" },
+]
+kind = "voice"
+runtime = "ort"
+prompts = ""
+
+[[model]]
+id = "kokoro_voice_af_aoede"
+display_name = "Kokoro voice — English (US), Aoede, grade C+"
+size_bytes = 522240
+sha256 = "4a004c33430762e2461eedb2013fad808ef4ab3121f5300f554476caf58d8361"
+license = "Apache-2.0 (Kokoro-82M weights, trained on permissive and non-copyrighted audio)"
+attribution = "hexgrad/Kokoro-82M; ONNX by onnx-community/Kokoro-82M-v1.0-ONNX"
+sources = [
+    { url = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_aoede.bin" },
+]
+kind = "voice"
+runtime = "ort"
+prompts = ""
+
+[[model]]
+id = "kokoro_voice_af_kore"
+display_name = "Kokoro voice — English (US), Kore, grade C+"
+size_bytes = 522240
+sha256 = "9be5221b6a941c04b561959b8ff0b06e809444dcc4ab7e75a7b23606f691819e"
+license = "Apache-2.0 (Kokoro-82M weights, trained on permissive and non-copyrighted audio)"
+attribution = "hexgrad/Kokoro-82M; ONNX by onnx-community/Kokoro-82M-v1.0-ONNX"
+sources = [
+    { url = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_kore.bin" },
+]
+kind = "voice"
+runtime = "ort"
+prompts = ""
+
+[[model]]
 id = "kokoro_voice_bm_fable"
 display_name = "Kokoro voice — English (UK), Fable, grade C"
 size_bytes = 522240
